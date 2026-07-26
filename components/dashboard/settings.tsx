@@ -1,0 +1,196 @@
+'use client'
+
+import { useState } from 'react'
+import { Save, Moon, Sun } from 'lucide-react'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+
+export function SettingsPage() {
+  const [settings, setSettings] = useState({
+    theme: 'light',
+    notifications: true,
+    lowStockThreshold: 10,
+    expiryAlertDays: 30,
+    email: 'demo@example.com',
+    storeName: 'My Pharmacy',
+  })
+
+  const [saved, setSaved] = useState(false)
+
+  const handleSave = async () => {
+    // API call to save settings
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2000)
+  }
+
+  return (
+    <div className="space-y-6 max-w-2xl">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+        <p className="text-muted-foreground">Manage your account and system preferences</p>
+      </div>
+
+      {/* Account Settings */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Account Settings</CardTitle>
+          <CardDescription>Update your account information</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label htmlFor="email">Email Address</Label>
+            <Input id="email" type="email" value={settings.email} disabled className="bg-muted" />
+          </div>
+
+          <div>
+            <Label htmlFor="storeName">Store/Pharmacy Name</Label>
+            <Input
+              id="storeName"
+              value={settings.storeName}
+              onChange={(e) =>
+                setSettings((prev) => ({
+                  ...prev,
+                  storeName: e.target.value,
+                }))
+              }
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Theme Settings */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Appearance</CardTitle>
+          <CardDescription>Customize how MediStock looks</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label>Theme</Label>
+            <div className="flex gap-3 mt-2">
+              <Button
+                variant={settings.theme === 'light' ? 'default' : 'outline'}
+                onClick={() => setSettings((prev) => ({ ...prev, theme: 'light' }))}
+                className="gap-2"
+              >
+                <Sun className="w-4 h-4" />
+                Light
+              </Button>
+              <Button
+                variant={settings.theme === 'dark' ? 'default' : 'outline'}
+                onClick={() => setSettings((prev) => ({ ...prev, theme: 'dark' }))}
+                className="gap-2"
+              >
+                <Moon className="w-4 h-4" />
+                Dark
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Notification Settings */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Notifications</CardTitle>
+          <CardDescription>Control alert and notification preferences</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label htmlFor="notifications" className="text-base">
+                Enable Notifications
+              </Label>
+              <p className="text-sm text-muted-foreground">Get alerts about stock and expiry</p>
+            </div>
+            <input
+              id="notifications"
+              type="checkbox"
+              checked={settings.notifications}
+              onChange={(e) =>
+                setSettings((prev) => ({
+                  ...prev,
+                  notifications: e.target.checked,
+                }))
+              }
+              className="w-5 h-5"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Inventory Thresholds */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Inventory Thresholds</CardTitle>
+          <CardDescription>Set alert thresholds for stock levels</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label htmlFor="lowStockThreshold">Low Stock Alert Threshold (units)</Label>
+            <Input
+              id="lowStockThreshold"
+              type="number"
+              value={settings.lowStockThreshold}
+              onChange={(e) =>
+                setSettings((prev) => ({
+                  ...prev,
+                  lowStockThreshold: parseInt(e.target.value),
+                }))
+              }
+              min="1"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Alert when stock falls below this level
+            </p>
+          </div>
+
+          <div>
+            <Label htmlFor="expiryAlertDays">Expiry Alert (days in advance)</Label>
+            <Input
+              id="expiryAlertDays"
+              type="number"
+              value={settings.expiryAlertDays}
+              onChange={(e) =>
+                setSettings((prev) => ({
+                  ...prev,
+                  expiryAlertDays: parseInt(e.target.value),
+                }))
+              }
+              min="1"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Alert when medicines will expire within this many days
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Danger Zone */}
+      <Card className="border-red-200 bg-red-50">
+        <CardHeader>
+          <CardTitle className="text-red-900">Danger Zone</CardTitle>
+          <CardDescription className="text-red-800">Irreversible actions</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Button variant="destructive" className="w-full">
+            Delete Account
+          </Button>
+          <p className="text-xs text-red-700">
+            This action cannot be undone. All your data will be permanently deleted.
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* Save Button */}
+      <div className="flex gap-2">
+        <Button onClick={handleSave} className="gap-2" size="lg">
+          <Save className="w-4 h-4" />
+          {saved ? 'Saved!' : 'Save Settings'}
+        </Button>
+      </div>
+    </div>
+  )
+}
