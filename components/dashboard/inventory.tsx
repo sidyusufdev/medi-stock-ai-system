@@ -83,9 +83,9 @@ export function InventoryPage() {
           <p className="text-muted-foreground">Monitor all inventory movements and adjustments</p>
         </div>
         <Dialog>
-          <DialogTrigger asChild>
-            <Button>Record Adjustment</Button>
-          </DialogTrigger>
+          <DialogTrigger
+            render={<Button>Record Adjustment</Button>}
+          />
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Record Inventory Adjustment</DialogTitle>

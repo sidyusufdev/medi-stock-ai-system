@@ -44,8 +44,11 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  // Strip Radix UI's asChild (not supported by Base UI) to prevent DOM leakage
+  asChild,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props &
+  VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
   return (
     <ButtonPrimitive
       data-slot="button"

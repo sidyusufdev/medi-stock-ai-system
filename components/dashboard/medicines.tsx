@@ -169,11 +169,13 @@ export function MedicinesPage() {
                         <td className="py-3 px-4 text-right font-medium">${medicine.price}</td>
                         <td className="py-3 px-4 text-center">
                           <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm">
-                                ⋮
-                              </Button>
-                            </DropdownMenuTrigger>
+                            <DropdownMenuTrigger
+                              render={
+                                <Button variant="ghost" size="sm">
+                                  ⋮
+                                </Button>
+                              }
+                            />
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem
                                 onClick={() => {

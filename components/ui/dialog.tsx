@@ -19,7 +19,11 @@ function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 
-function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
+function DialogClose({
+  // Strip asChild if passed accidentally
+  asChild,
+  ...props
+}: DialogPrimitive.Close.Props & { asChild?: boolean }) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 

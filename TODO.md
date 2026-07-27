@@ -1,17 +1,13 @@
-# Crash Code Fix Plan — ✅ All Complete
+# Fix Plan - Progress
 
-## ✅ Fix 1: `lib/db/index.ts` — Already exports pool (no change needed)
-## ✅ Fix 2: `lib/auth.ts` — Simplified URL logic, removed flaky env vars
-## ✅ Fix 3: `lib/auth-client.ts` — Removed unsafe destructuring (signIn, signUp, signOut, useSession)
-## ✅ Fix 4: `app/actions/medicines.ts` — Fixed:
-   - Imported `or`, `sql` from drizzle-orm
-   - Replaced custom broken `or()` function
-   - Fixed search using conditions array + `and(...conditions)`
-   - Fixed `getLowStockMedicines` with `sql` template for column-to-column comparison
-   - Fixed `getInventoryLogs` chaining issue
-## ✅ Fix 5: `components/dashboard.tsx` — Fixed:
-   - Removed `user` from useEffect dependency array (was causing infinite loop)
-   - Changed logic to only depend on `initialUser`
-   - Fixed handleLogout with proper try/catch/finally
-## ✅ Fix 6: `app/dashboard/page.tsx` — Removed unused metadata export
+## Steps
+
+- [x] 1. **button.tsx** — Strip `asChild` from forwarded props to prevent DOM leakage
+- [ ] 2. **dashboard.tsx** — Replace `DropdownMenuTrigger asChild` with `render` prop pattern
+- [ ] 3. **medicines.tsx** — Replace `DropdownMenuTrigger asChild` with `render` prop pattern
+- [ ] 4. **inventory.tsx** — Replace `DialogTrigger asChild` with `render` prop pattern
+- [ ] 5. **dialog.tsx** — Fix `DialogClose` render pattern
+- [ ] 6. **sheet.tsx** — Fix `SheetClose` render pattern
+- [ ] 7. **dropdown-menu.tsx** — Ensure `DropdownMenuTrigger` handles `render` prop correctly
+- [ ] 8. Verify build and no console errors
 
