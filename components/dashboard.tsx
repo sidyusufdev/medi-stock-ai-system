@@ -43,7 +43,9 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
   const [loading, setLoading] = useState(!initialUser)
 
   useEffect(() => {
-    if (user) {
+    // If user is already provided via props, no need to fetch session
+    if (initialUser) {
+      setUser(initialUser)
       setLoading(false)
       return
     }
@@ -54,27 +56,27 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
         if (session?.user) {
           setUser(session.user as any)
         } else {
-          setUser(initialUser ?? fallbackUser)
+          setUser(fallbackUser)
         }
       } catch (error) {
         console.error('Failed to fetch session:', error)
-        setUser(initialUser ?? fallbackUser)
+        setUser(fallbackUser)
       } finally {
         setLoading(false)
       }
     }
 
     fetchSession()
-  }, [initialUser, user])
+  }, [initialUser])
 
   const handleLogout = async () => {
     try {
       await authClient.signOut()
     } catch (error) {
       console.error('Failed to sign out:', error)
+    } finally {
+      setUser(fallbackUser)
     }
-
-    setUser(fallbackUser)
   }
 
   const navItems = [

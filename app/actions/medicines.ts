@@ -3,7 +3,7 @@
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { medicines, inventoryLogs } from '@/lib/db/schema'
-import { eq, and, desc, like } from 'drizzle-orm'
+import { eq, and, desc, like, lt, or, sql } from 'drizzle-orm'
 import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 
@@ -52,10 +52,10 @@ export async function addMedicine(data: {
 export async function getMedicines(searchTerm?: string) {
   const userId = await getUserId()
 
-  let query = db.select().from(medicines).where(eq(medicines.userId, userId))
+  const conditions = [eq(medicines.userId, userId)]
 
   if (searchTerm) {
-    query = query.where(
+    conditions.push(
       or(
         like(medicines.name, `%${searchTerm}%`),
         like(medicines.sku, `%${searchTerm}%`),
@@ -63,7 +63,11 @@ export async function getMedicines(searchTerm?: string) {
     )
   }
 
-  return await query.orderBy(desc(medicines.createdAt))
+  return await db
+    .select()
+    .from(medicines)
+    .where(and(...conditions))
+    .orderBy(desc(medicines.createdAt))
 }
 
 export async function getMedicineById(id: number) {
@@ -147,35 +151,34 @@ export async function updateMedicineStock(
   return newStock
 }
 
-// Import or operator if not already imported
-function or(...conditions: any[]) {
-  if (conditions.length === 0) return undefined
-  if (conditions.length === 1) return conditions[0]
-  return conditions.reduce((acc: any, cond: any) => {
-    if (acc === undefined) return cond
-    // This is a simplified version - in real Drizzle ORM you'd use or()
-    return acc || cond
-  })
-}
-
 export async function getLowStockMedicines() {
   const userId = await getUserId()
 
   return await db
     .select()
     .from(medicines)
-    .where(and(eq(medicines.userId, userId)))
+    .where(
+      and(
+        eq(medicines.userId, userId),
+        sql`${medicines.currentStock} < ${medicines.minStock}`,
+      ),
+    )
     .orderBy(medicines.currentStock)
 }
 
 export async function getInventoryLogs(medicineId?: number) {
   const userId = await getUserId()
 
-  let query = db.select().from(inventoryLogs).where(eq(inventoryLogs.userId, userId))
+  const conditions = [eq(inventoryLogs.userId, userId)]
 
   if (medicineId) {
-    query = query.where(eq(inventoryLogs.medicineId, medicineId))
+    conditions.push(eq(inventoryLogs.medicineId, medicineId))
   }
 
-  return await query.orderBy(desc(inventoryLogs.createdAt))
+  return await db
+    .select()
+    .from(inventoryLogs)
+    .where(and(...conditions))
+    .orderBy(desc(inventoryLogs.createdAt))
 }
+
