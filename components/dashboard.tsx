@@ -113,28 +113,38 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
 
   return (
     <SidebarProvider>
-      <div className="flex h-screen w-full bg-background">
+      <div className="flex h-screen w-full bg-gradient-to-br from-teal-50/40 via-white to-amber-50/30 dark:from-teal-950/20 dark:via-slate-950 dark:to-amber-950/20">
         {/* Sidebar */}
-        <Sidebar className="border-r">
-          <div className="px-4 py-6 border-b">
-            <h1 className="text-xl font-bold">MediStock AI</h1>
-            <p className="text-xs text-muted-foreground">Medicine Inventory</p>
+        <Sidebar className="border-r-0">
+          <div className="px-4 py-6 border-b border-sidebar-border/50 bg-gradient-to-r from-teal-600/20 to-emerald-600/10">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                M
+              </div>
+              <h1 className="text-xl font-bold bg-gradient-to-r from-teal-200 to-emerald-200 bg-clip-text text-transparent">MediStock AI</h1>
+            </div>
+            <p className="text-xs text-sidebar-foreground/70 ml-10">Medicine Inventory</p>
           </div>
 
           <SidebarContent>
             <SidebarGroup>
-              <SidebarGroupLabel>Main</SidebarGroupLabel>
+              <SidebarGroupLabel className="text-sidebar-foreground/60">Main</SidebarGroupLabel>
               <SidebarMenu>
                 {navItems.slice(0, 3).map((item) => {
                   const Icon = item.icon
+                  const isActive = currentPage === item.id
                   return (
                     <SidebarMenuItem key={item.id}>
                       <SidebarMenuButton
                         onClick={() => setCurrentPage(item.id as any)}
-                        isActive={currentPage === item.id}
-                        className={currentPage === item.id ? 'bg-primary text-primary-foreground' : ''}
+                        isActive={isActive}
+                        className={
+                          isActive
+                            ? 'bg-gradient-to-r from-teal-500/30 to-emerald-500/20 text-sidebar-primary-foreground font-medium shadow-sm'
+                            : 'text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent/50'
+                        }
                       >
-                        <Icon className="w-4 h-4" />
+                        <Icon className={`w-4 h-4 ${isActive ? 'text-teal-300' : ''}`} />
                         <span>{item.label}</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -144,18 +154,23 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
             </SidebarGroup>
 
             <SidebarGroup>
-              <SidebarGroupLabel>Management</SidebarGroupLabel>
+              <SidebarGroupLabel className="text-sidebar-foreground/60">Management</SidebarGroupLabel>
               <SidebarMenu>
                 {navItems.slice(3, 7).map((item) => {
                   const Icon = item.icon
+                  const isActive = currentPage === item.id
                   return (
                     <SidebarMenuItem key={item.id}>
                       <SidebarMenuButton
                         onClick={() => setCurrentPage(item.id as any)}
-                        isActive={currentPage === item.id}
-                        className={currentPage === item.id ? 'bg-primary text-primary-foreground' : ''}
+                        isActive={isActive}
+                        className={
+                          isActive
+                            ? 'bg-gradient-to-r from-teal-500/30 to-emerald-500/20 text-sidebar-primary-foreground font-medium shadow-sm'
+                            : 'text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent/50'
+                        }
                       >
-                        <Icon className="w-4 h-4" />
+                        <Icon className={`w-4 h-4 ${isActive ? 'text-teal-300' : ''}`} />
                         <span>{item.label}</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -165,15 +180,19 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
             </SidebarGroup>
 
             <SidebarGroup>
-              <SidebarGroupLabel>Other</SidebarGroupLabel>
+              <SidebarGroupLabel className="text-sidebar-foreground/60">Other</SidebarGroupLabel>
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     onClick={() => setCurrentPage('settings')}
                     isActive={currentPage === 'settings'}
-                    className={currentPage === 'settings' ? 'bg-primary text-primary-foreground' : ''}
+                    className={
+                      currentPage === 'settings'
+                        ? 'bg-gradient-to-r from-teal-500/30 to-emerald-500/20 text-sidebar-primary-foreground font-medium shadow-sm'
+                        : 'text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent/50'
+                    }
                   >
-                    <Settings className="w-4 h-4" />
+                    <Settings className={`w-4 h-4 ${currentPage === 'settings' ? 'text-teal-300' : ''}`} />
                     <span>Settings</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -184,24 +203,27 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
 
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Header */}
-          <header className="border-b bg-card px-6 py-3 flex items-center justify-between">
-            <h2 className="text-xl font-semibold">
-              {navItems.find((item) => item.id === currentPage)?.label || 'Dashboard'}
-            </h2>
+          <header className="border-b border-border/50 bg-white/60 dark:bg-slate-950/60 backdrop-blur-md px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+            <div className="flex items-center gap-3">
+              <div className="w-1.5 h-8 rounded-full bg-gradient-to-b from-teal-400 to-emerald-500"></div>
+              <h2 className="text-xl font-semibold bg-gradient-to-r from-teal-700 to-emerald-600 dark:from-teal-300 dark:to-emerald-300 bg-clip-text text-transparent">
+                {navItems.find((item) => item.id === currentPage)?.label || 'Dashboard'}
+              </h2>
+            </div>
 
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="ghost" className="relative w-8 h-8 rounded-full p-0">
+                  <Button variant="ghost" className="relative w-8 h-8 rounded-full p-0 ring-2 ring-teal-500/20 hover:ring-teal-500/40 transition-all">
                     <Avatar className="w-8 h-8">
-                      <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
+                      <AvatarFallback className="bg-gradient-to-br from-teal-400 to-emerald-500 text-white font-semibold">
                         {user.name?.charAt(0) || user.email?.charAt(0) || 'U'}
                       </AvatarFallback>
                     </Avatar>
                   </Button>
                 }
               />
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="border-teal-200/50 dark:border-teal-800/50">
                 <DropdownMenuLabel>
                   <div className="flex flex-col space-y-1">
                     <p className="text-sm font-medium leading-none">{user.name || user.email}</p>
@@ -209,7 +231,7 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout} className="text-red-600 cursor-pointer">
+                <DropdownMenuItem onClick={handleLogout} className="text-red-600 cursor-pointer focus:text-red-700 focus:bg-red-50 dark:focus:bg-red-950/30">
                   <LogOut className="mr-2 h-4 w-4" />
                   Logout
                 </DropdownMenuItem>

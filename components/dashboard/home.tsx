@@ -1,7 +1,7 @@
 'use client'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { TrendingUp, AlertTriangle, ShoppingCart, Pill } from 'lucide-react'
+import { TrendingUp, AlertTriangle, ShoppingCart, Pill, BarChart3 } from 'lucide-react'
 
 export function DashboardHome() {
   // Placeholder stats - will be replaced with real data
@@ -11,35 +11,45 @@ export function DashboardHome() {
       value: '0',
       description: 'Medicines in inventory',
       icon: Pill,
-      color: 'bg-blue-500/10 text-blue-600',
+      gradient: 'from-blue-500 to-cyan-400',
+      bgLight: 'bg-blue-50 dark:bg-blue-950/30',
+      borderColor: 'border-blue-200 dark:border-blue-800',
     },
     {
       title: 'Low Stock Items',
       value: '0',
       description: 'Below minimum threshold',
       icon: TrendingUp,
-      color: 'bg-orange-500/10 text-orange-600',
+      gradient: 'from-orange-500 to-amber-400',
+      bgLight: 'bg-orange-50 dark:bg-orange-950/30',
+      borderColor: 'border-orange-200 dark:border-orange-800',
     },
     {
       title: 'Expiry Alerts',
       value: '0',
       description: 'Items expiring soon',
       icon: AlertTriangle,
-      color: 'bg-red-500/10 text-red-600',
+      gradient: 'from-red-500 to-rose-400',
+      bgLight: 'bg-red-50 dark:bg-red-950/30',
+      borderColor: 'border-red-200 dark:border-red-800',
     },
     {
       title: 'Pending Orders',
       value: '0',
       description: 'Awaiting delivery',
       icon: ShoppingCart,
-      color: 'bg-green-500/10 text-green-600',
+      gradient: 'from-emerald-500 to-teal-400',
+      bgLight: 'bg-emerald-50 dark:bg-emerald-950/30',
+      borderColor: 'border-emerald-200 dark:border-emerald-800',
     },
   ]
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Welcome to MediStock AI</h1>
+        <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-teal-600 via-emerald-600 to-cyan-600 dark:from-teal-300 dark:via-emerald-300 dark:to-cyan-300 bg-clip-text text-transparent">
+          Welcome to MediStock AI
+        </h1>
         <p className="text-muted-foreground mt-2">Manage your medicine inventory with intelligence and precision</p>
       </div>
 
@@ -48,7 +58,12 @@ export function DashboardHome() {
         {stats.map((stat) => {
           const Icon = stat.icon
           return (
-            <Card key={stat.title} className="bg-card border">
+            <Card
+              key={stat.title}
+              className={`${stat.bgLight} ${stat.borderColor} border-2 overflow-hidden relative group hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300`}
+            >
+              {/* Gradient accent bar at top */}
+              <div className={`h-1 w-full bg-gradient-to-r ${stat.gradient}`} />
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">{stat.title}</CardTitle>
               </CardHeader>
@@ -58,7 +73,7 @@ export function DashboardHome() {
                     <p className="text-2xl font-bold">{stat.value}</p>
                     <p className="text-xs text-muted-foreground mt-1">{stat.description}</p>
                   </div>
-                  <div className={`p-2 rounded-lg ${stat.color}`}>
+                  <div className={`p-2.5 rounded-xl bg-gradient-to-br ${stat.gradient} text-white shadow-md group-hover:scale-110 transition-transform duration-300`}>
                     <Icon className="w-5 h-5" />
                   </div>
                 </div>
@@ -68,29 +83,58 @@ export function DashboardHome() {
         })}
       </div>
 
-      {/* Recent Activity */}
-      <Card className="bg-card">
+      {/* Quick Actions */}
+      <Card className="bg-card border overflow-hidden">
+        <div className="h-1 w-full bg-gradient-to-r from-teal-400 via-emerald-400 to-cyan-400" />
         <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
+          <CardTitle className="text-lg font-semibold">Quick Actions</CardTitle>
           <CardDescription>Get started with MediStock AI</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <button className="p-4 border rounded-lg hover:bg-muted transition-colors text-left">
-              <p className="font-medium">Add New Medicine</p>
-              <p className="text-sm text-muted-foreground">Start managing your inventory</p>
+            <button className="group p-4 border-2 border-blue-200/60 dark:border-blue-800/40 rounded-xl hover:border-blue-400 dark:hover:border-blue-600 bg-gradient-to-br from-blue-50/50 to-transparent dark:from-blue-950/20 dark:to-transparent hover:shadow-md hover:shadow-blue-500/10 transition-all duration-300 text-left">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center text-white shadow-sm group-hover:scale-110 transition-transform duration-300">
+                  <Pill className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground">Add New Medicine</p>
+                  <p className="text-sm text-muted-foreground">Start managing your inventory</p>
+                </div>
+              </div>
             </button>
-            <button className="p-4 border rounded-lg hover:bg-muted transition-colors text-left">
-              <p className="font-medium">View Reports</p>
-              <p className="text-sm text-muted-foreground">Analyze inventory trends</p>
+            <button className="group p-4 border-2 border-emerald-200/60 dark:border-emerald-800/40 rounded-xl hover:border-emerald-400 dark:hover:border-emerald-600 bg-gradient-to-br from-emerald-50/50 to-transparent dark:from-emerald-950/20 dark:to-transparent hover:shadow-md hover:shadow-emerald-500/10 transition-all duration-300 text-left">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-400 flex items-center justify-center text-white shadow-sm group-hover:scale-110 transition-transform duration-300">
+                  <BarChart3 className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground">View Reports</p>
+                  <p className="text-sm text-muted-foreground">Analyze inventory trends</p>
+                </div>
+              </div>
             </button>
-            <button className="p-4 border rounded-lg hover:bg-muted transition-colors text-left">
-              <p className="font-medium">Manage Suppliers</p>
-              <p className="text-sm text-muted-foreground">Update supplier information</p>
+            <button className="group p-4 border-2 border-purple-200/60 dark:border-purple-800/40 rounded-xl hover:border-purple-400 dark:hover:border-purple-600 bg-gradient-to-br from-purple-50/50 to-transparent dark:from-purple-950/20 dark:to-transparent hover:shadow-md hover:shadow-purple-500/10 transition-all duration-300 text-left">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-violet-400 flex items-center justify-center text-white shadow-sm group-hover:scale-110 transition-transform duration-300">
+                  <ShoppingCart className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground">Manage Suppliers</p>
+                  <p className="text-sm text-muted-foreground">Update supplier information</p>
+                </div>
+              </div>
             </button>
-            <button className="p-4 border rounded-lg hover:bg-muted transition-colors text-left">
-              <p className="font-medium">AI Insights</p>
-              <p className="text-sm text-muted-foreground">Get smart recommendations</p>
+            <button className="group p-4 border-2 border-amber-200/60 dark:border-amber-800/40 rounded-xl hover:border-amber-400 dark:hover:border-amber-600 bg-gradient-to-br from-amber-50/50 to-transparent dark:from-amber-950/20 dark:to-transparent hover:shadow-md hover:shadow-amber-500/10 transition-all duration-300 text-left">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-400 flex items-center justify-center text-white shadow-sm group-hover:scale-110 transition-transform duration-300">
+                  <TrendingUp className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground">AI Insights</p>
+                  <p className="text-sm text-muted-foreground">Get smart recommendations</p>
+                </div>
+              </div>
             </button>
           </div>
         </CardContent>
