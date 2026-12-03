@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Plus, Search, Edit2, Trash2, Eye, EyeOff } from 'lucide-react'
+import { Plus, Search, Edit2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { MedicineForm } from './medicine-form'
+import { deleteMedicine, getMedicines } from '@/app/actions/medicines'
 
 interface Medicine {
   id: number
@@ -33,12 +34,20 @@ export function MedicinesPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Fetch medicines from API
     const fetchMedicines = async () => {
       try {
         setLoading(true)
-        // This will be replaced with actual API call
-        setMedicines([])
+        const rows = await getMedicines()
+        setMedicines(rows.map((row) => ({
+          id: row.id,
+          name: row.name,
+          sku: row.sku,
+          category: row.category,
+          currentStock: row.currentStock,
+          minStock: row.minStock,
+          price: row.price || '0',
+          manufacturer: row.manufacturer || '',
+        })))
       } catch (error) {
         console.error('Error fetching medicines:', error)
       } finally {
@@ -65,7 +74,29 @@ export function MedicinesPage() {
 
   const handleMedicineAdded = () => {
     handleFormClose()
-    // Refresh medicines list
+    getMedicines().then((rows) => {
+      setMedicines(rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        sku: row.sku,
+        category: row.category,
+        currentStock: row.currentStock,
+        minStock: row.minStock,
+        price: row.price || '0',
+        manufacturer: row.manufacturer || '',
+      })))
+    })
+  }
+
+  const handleDelete = async (medicineId: number) => {
+    if (!window.confirm('Are you sure you want to delete this medicine?')) return
+
+    try {
+      await deleteMedicine(medicineId)
+      handleMedicineAdded()
+    } catch (error) {
+      console.error('Error deleting medicine:', error)
+    }
   }
 
   const getStockStatus = (current: number, min: number) => {
@@ -187,7 +218,7 @@ export function MedicinesPage() {
                                 <Edit2 className="w-4 h-4 mr-2" />
                                 Edit
                               </DropdownMenuItem>
-                              <DropdownMenuItem className="cursor-pointer text-red-600">
+                              <DropdownMenuItem onClick={() => handleDelete(medicine.id)} className="cursor-pointer text-red-600">
                                 <Trash2 className="w-4 h-4 mr-2" />
                                 Delete
                               </DropdownMenuItem>
