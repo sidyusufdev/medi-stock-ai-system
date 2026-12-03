@@ -7,9 +7,10 @@ import { getLowStockMedicines, getMedicines } from '@/app/actions/medicines'
 
 interface DashboardHomeProps {
   onNavigate: (page: 'medicines' | 'inventory' | 'expiry' | 'purchases' | 'reports' | 'ai' | 'settings') => void
+  onAddMedicine: () => void
 }
 
-export function DashboardHome({ onNavigate }: DashboardHomeProps) {
+export function DashboardHome({ onNavigate, onAddMedicine }: DashboardHomeProps) {
   const [totalMedicines, setTotalMedicines] = useState(0)
   const [lowStockItems, setLowStockItems] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -113,7 +114,7 @@ export function DashboardHome({ onNavigate }: DashboardHomeProps) {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <button onClick={() => onNavigate('medicines')} className="group p-4 border-2 border-blue-200/60 dark:border-blue-800/40 rounded-xl hover:border-blue-400 dark:hover:border-blue-600 bg-gradient-to-br from-blue-50/50 to-transparent dark:from-blue-950/20 dark:to-transparent hover:shadow-md hover:shadow-blue-500/10 transition-all duration-300 text-left">
+            <button onClick={onAddMedicine} className="group p-4 border-2 border-blue-200/60 dark:border-blue-800/40 rounded-xl hover:border-blue-400 dark:hover:border-blue-600 bg-gradient-to-br from-blue-50/50 to-transparent dark:from-blue-950/20 dark:to-transparent hover:shadow-md hover:shadow-blue-500/10 transition-all duration-300 text-left">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center text-white shadow-sm group-hover:scale-110 transition-transform duration-300">
                   <Pill className="w-5 h-5" />

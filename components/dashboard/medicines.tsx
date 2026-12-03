@@ -14,6 +14,10 @@ import {
 import { MedicineForm } from './medicine-form'
 import { deleteMedicine, getMedicines } from '@/app/actions/medicines'
 
+interface MedicinesPageProps {
+  addMedicineRequest?: number
+}
+
 interface Medicine {
   id: number
   name: string
@@ -25,13 +29,20 @@ interface Medicine {
   manufacturer: string
 }
 
-export function MedicinesPage() {
+export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
   const [medicines, setMedicines] = useState<Medicine[]>([])
   const [filteredMedicines, setFilteredMedicines] = useState<Medicine[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (addMedicineRequest > 0) {
+      setEditingId(null)
+      setShowForm(true)
+    }
+  }, [addMedicineRequest])
 
   useEffect(() => {
     const fetchMedicines = async () => {

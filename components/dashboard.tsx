@@ -39,6 +39,7 @@ const fallbackUser = {
 
 export function Dashboard({ user: initialUser }: DashboardProps) {
   const [currentPage, setCurrentPage] = useState<'home' | 'medicines' | 'inventory' | 'expiry' | 'purchases' | 'reports' | 'ai' | 'settings'>('home')
+  const [addMedicineRequest, setAddMedicineRequest] = useState(0)
   const [user, setUser] = useState(initialUser ?? fallbackUser)
   const [loading, setLoading] = useState(!initialUser)
 
@@ -244,9 +245,13 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
             {currentPage === 'home' && (
               <DashboardHome
                 onNavigate={(page) => setCurrentPage(page)}
+                onAddMedicine={() => {
+                  setAddMedicineRequest((request) => request + 1)
+                  setCurrentPage('medicines')
+                }}
               />
             )}
-            {currentPage === 'medicines' && <MedicinesPage />}
+            {currentPage === 'medicines' && <MedicinesPage addMedicineRequest={addMedicineRequest} />}
             {currentPage === 'inventory' && <InventoryPage />}
             {currentPage === 'expiry' && <ExpiryPage />}
             {currentPage === 'reports' && <ReportsPage />}
