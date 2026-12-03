@@ -241,7 +241,11 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
 
           {/* Content Area */}
           <main className="flex-1 overflow-auto p-6">
-            {currentPage === 'home' && <DashboardHome />}
+            {currentPage === 'home' && (
+              <DashboardHome
+                onNavigate={(page) => setCurrentPage(page)}
+              />
+            )}
             {currentPage === 'medicines' && <MedicinesPage />}
             {currentPage === 'inventory' && <InventoryPage />}
             {currentPage === 'expiry' && <ExpiryPage />}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Calendar, TrendingDown, TrendingUp, Box } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { getInventoryLogs, getMedicines, updateMedicineStock } from '@/app/actions/medicines'
 
 interface InventoryLog {
   id: number
@@ -30,20 +31,64 @@ interface InventoryLog {
 
 export function InventoryPage() {
   const [logs, setLogs] = useState<InventoryLog[]>([])
+  const [medicines, setMedicines] = useState<Array<{ id: number; name: string }>>([])
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
   const [filterType, setFilterType] = useState<string>('all')
   const [adjustmentForm, setAdjustmentForm] = useState({
     medicineId: '',
-    type: 'adjustment' as const,
+    type: 'adjustment' as 'adjustment' | 'loss',
     quantity: '',
     notes: '',
   })
 
   const handleSubmitAdjustment = async (e: React.FormEvent) => {
     e.preventDefault()
-    // This will be replaced with actual API call
-    console.log('Adjustment:', adjustmentForm)
-    setAdjustmentForm({ medicineId: '', type: 'adjustment', quantity: '', notes: '' })
+    setSaving(true)
+    setError('')
+
+    try {
+      await updateMedicineStock(
+        Number(adjustmentForm.medicineId),
+        Number(adjustmentForm.quantity),
+        adjustmentForm.type,
+        undefined,
+        adjustmentForm.notes.trim() || undefined,
+      )
+      setAdjustmentForm({ medicineId: '', type: 'adjustment', quantity: '', notes: '' })
+      await loadInventoryData()
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to record adjustment')
+    } finally {
+      setSaving(false)
+    }
   }
+
+  const loadInventoryData = async () => {
+    const [medicineRows, inventoryRows] = await Promise.all([
+      getMedicines(),
+      getInventoryLogs(),
+    ])
+    setMedicines(medicineRows.map((medicine) => ({ id: medicine.id, name: medicine.name })))
+    setLogs(inventoryRows.map((log) => ({
+      id: log.id,
+      medicineId: log.medicineId,
+      medicineName: medicineRows.find((medicine) => medicine.id === log.medicineId)?.name || `Medicine #${log.medicineId}`,
+      type: log.type as InventoryLog['type'],
+      quantity: log.quantity,
+      previousStock: log.previousStock,
+      newStock: log.newStock,
+      reference: log.reference || undefined,
+      notes: log.notes || undefined,
+      createdAt: log.createdAt.toISOString(),
+    })))
+  }
+
+  useEffect(() => {
+    loadInventoryData().catch((reason) => {
+      setError(reason instanceof Error ? reason.message : 'Unable to load inventory')
+    })
+  }, [])
 
   const getTypeColor = (type: string) => {
     switch (type) {
@@ -74,6 +119,10 @@ export function InventoryPage() {
         return null
     }
   }
+
+  const filteredLogs = filterType === 'all'
+    ? logs
+    : logs.filter((log) => log.type === filterType)
 
   return (
     <div className="space-y-6">
@@ -108,7 +157,11 @@ export function InventoryPage() {
                   required
                 >
                   <option value="">Select a medicine</option>
-                  {/* Options will be populated from API */}
+                  {medicines.map((medicine) => (
+                    <option key={medicine.id} value={medicine.id}>
+                      {medicine.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -164,8 +217,9 @@ export function InventoryPage() {
               </div>
 
               <div className="flex gap-2">
-                <Button type="submit" className="flex-1">
-                  Record Adjustment
+                {error && <p className="text-sm text-red-600">{error}</p>}
+                <Button type="submit" className="flex-1" disabled={saving}>
+                  {saving ? 'Recording...' : 'Record Adjustment'}
                 </Button>
               </div>
             </form>
@@ -202,7 +256,7 @@ export function InventoryPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {logs.map((log) => (
+              {filteredLogs.map((log) => (
                 <div key={log.id} className="flex items-center justify-between p-3 border rounded-lg">
                   <div className="flex items-center gap-3">
                     <div className={`p-2 rounded-lg ${getTypeColor(log.type)}`}>

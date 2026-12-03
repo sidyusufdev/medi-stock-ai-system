@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Download, BarChart3, TrendingUp, AlertCircle } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { getInventoryLogs, getMedicines } from '@/app/actions/medicines'
 
 interface Report {
   id: string
@@ -12,8 +13,46 @@ interface Report {
   icon: React.ReactNode
 }
 
+function downloadCsv(rows: Array<Array<string | number>>, filename: string) {
+  const csv = rows
+    .map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
+    .join('\n')
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 export function ReportsPage() {
   const [generatingReport, setGeneratingReport] = useState<string | null>(null)
+  const [metrics, setMetrics] = useState({
+    inventoryValue: 0,
+    averageStock: 0,
+    totalMedicines: 0,
+    totalTransactions: 0,
+  })
+
+  useEffect(() => {
+    Promise.all([getMedicines(), getInventoryLogs()])
+      .then(([medicines, logs]) => {
+        const inventoryValue = medicines.reduce(
+          (total, medicine) => total + Number(medicine.price || 0) * medicine.currentStock,
+          0,
+        )
+        const averageStock = medicines.length
+          ? medicines.reduce((total, medicine) => total + medicine.currentStock, 0) / medicines.length
+          : 0
+        setMetrics({
+          inventoryValue,
+          averageStock,
+          totalMedicines: medicines.length,
+          totalTransactions: logs.length,
+        })
+      })
+      .catch((error) => console.error('Error loading report metrics:', error))
+  }, [])
 
   const reports: Report[] = [
     {
@@ -44,14 +83,31 @@ export function ReportsPage() {
 
   const handleGenerateReport = async (reportId: string) => {
     setGeneratingReport(reportId)
-    // Simulate report generation
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    setGeneratingReport(null)
-    // In a real app, this would trigger a download
+    try {
+      const medicines = await getMedicines()
+      const rows = [
+        ['Name', 'SKU', 'Category', 'Current Stock', 'Minimum Stock', 'Selling Price'],
+        ...medicines.map((medicine) => [
+          medicine.name,
+          medicine.sku,
+          medicine.category,
+          medicine.currentStock,
+          medicine.minStock,
+          medicine.price || '0',
+        ]),
+      ]
+      downloadCsv(rows, `${reportId}.csv`)
+    } finally {
+      setGeneratingReport(null)
+    }
   }
 
   const handleExport = (format: 'pdf' | 'excel' | 'csv') => {
-    console.log('Exporting as:', format)
+    if (format !== 'csv') {
+      window.alert(`${format.toUpperCase()} export will be available after PDF/Excel support is configured.`)
+      return
+    }
+    void handleGenerateReport('inventory-summary')
   }
 
   return (
@@ -139,19 +195,19 @@ export function ReportsPage() {
         <CardContent className="space-y-3">
           <div className="flex justify-between items-center">
             <span className="text-blue-900">Total Inventory Value</span>
-            <span className="font-bold text-lg text-blue-900">$0.00</span>
+            <span className="font-bold text-lg text-blue-900">${metrics.inventoryValue.toFixed(2)}</span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-blue-900">Average Stock Level</span>
-            <span className="font-bold text-lg text-blue-900">0 units</span>
+            <span className="font-bold text-lg text-blue-900">{metrics.averageStock.toFixed(1)} units</span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-blue-900">Total Medicines</span>
-            <span className="font-bold text-lg text-blue-900">0</span>
+            <span className="font-bold text-lg text-blue-900">{metrics.totalMedicines}</span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-blue-900">Total Transactions</span>
-            <span className="font-bold text-lg text-blue-900">0</span>
+            <span className="font-bold text-lg text-blue-900">{metrics.totalTransactions}</span>
           </div>
         </CardContent>
       </Card>

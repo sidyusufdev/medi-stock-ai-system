@@ -1,14 +1,35 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { TrendingUp, AlertTriangle, ShoppingCart, Pill, BarChart3 } from 'lucide-react'
+import { getLowStockMedicines, getMedicines } from '@/app/actions/medicines'
 
-export function DashboardHome() {
-  // Placeholder stats - will be replaced with real data
+interface DashboardHomeProps {
+  onNavigate: (page: 'medicines' | 'inventory' | 'expiry' | 'purchases' | 'reports' | 'ai' | 'settings') => void
+}
+
+export function DashboardHome({ onNavigate }: DashboardHomeProps) {
+  const [totalMedicines, setTotalMedicines] = useState(0)
+  const [lowStockItems, setLowStockItems] = useState(0)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    Promise.all([getMedicines(), getLowStockMedicines()])
+      .then(([medicines, lowStock]) => {
+        setTotalMedicines(medicines.length)
+        setLowStockItems(lowStock.length)
+      })
+      .catch((error) => {
+        console.error('Error loading dashboard summary:', error)
+      })
+      .finally(() => setLoading(false))
+  }, [])
+
   const stats = [
     {
       title: 'Total Medicines',
-      value: '0',
+      value: loading ? '...' : String(totalMedicines),
       description: 'Medicines in inventory',
       icon: Pill,
       gradient: 'from-blue-500 to-cyan-400',
@@ -17,7 +38,7 @@ export function DashboardHome() {
     },
     {
       title: 'Low Stock Items',
-      value: '0',
+      value: loading ? '...' : String(lowStockItems),
       description: 'Below minimum threshold',
       icon: TrendingUp,
       gradient: 'from-orange-500 to-amber-400',
@@ -92,7 +113,7 @@ export function DashboardHome() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <button className="group p-4 border-2 border-blue-200/60 dark:border-blue-800/40 rounded-xl hover:border-blue-400 dark:hover:border-blue-600 bg-gradient-to-br from-blue-50/50 to-transparent dark:from-blue-950/20 dark:to-transparent hover:shadow-md hover:shadow-blue-500/10 transition-all duration-300 text-left">
+            <button onClick={() => onNavigate('medicines')} className="group p-4 border-2 border-blue-200/60 dark:border-blue-800/40 rounded-xl hover:border-blue-400 dark:hover:border-blue-600 bg-gradient-to-br from-blue-50/50 to-transparent dark:from-blue-950/20 dark:to-transparent hover:shadow-md hover:shadow-blue-500/10 transition-all duration-300 text-left">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center text-white shadow-sm group-hover:scale-110 transition-transform duration-300">
                   <Pill className="w-5 h-5" />
@@ -103,7 +124,7 @@ export function DashboardHome() {
                 </div>
               </div>
             </button>
-            <button className="group p-4 border-2 border-emerald-200/60 dark:border-emerald-800/40 rounded-xl hover:border-emerald-400 dark:hover:border-emerald-600 bg-gradient-to-br from-emerald-50/50 to-transparent dark:from-emerald-950/20 dark:to-transparent hover:shadow-md hover:shadow-emerald-500/10 transition-all duration-300 text-left">
+            <button onClick={() => onNavigate('reports')} className="group p-4 border-2 border-emerald-200/60 dark:border-emerald-800/40 rounded-xl hover:border-emerald-400 dark:hover:border-emerald-600 bg-gradient-to-br from-emerald-50/50 to-transparent dark:from-emerald-950/20 dark:to-transparent hover:shadow-md hover:shadow-emerald-500/10 transition-all duration-300 text-left">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-400 flex items-center justify-center text-white shadow-sm group-hover:scale-110 transition-transform duration-300">
                   <BarChart3 className="w-5 h-5" />
@@ -114,7 +135,7 @@ export function DashboardHome() {
                 </div>
               </div>
             </button>
-            <button className="group p-4 border-2 border-purple-200/60 dark:border-purple-800/40 rounded-xl hover:border-purple-400 dark:hover:border-purple-600 bg-gradient-to-br from-purple-50/50 to-transparent dark:from-purple-950/20 dark:to-transparent hover:shadow-md hover:shadow-purple-500/10 transition-all duration-300 text-left">
+            <button onClick={() => onNavigate('purchases')} className="group p-4 border-2 border-purple-200/60 dark:border-purple-800/40 rounded-xl hover:border-purple-400 dark:hover:border-purple-600 bg-gradient-to-br from-purple-50/50 to-transparent dark:from-purple-950/20 dark:to-transparent hover:shadow-md hover:shadow-purple-500/10 transition-all duration-300 text-left">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-violet-400 flex items-center justify-center text-white shadow-sm group-hover:scale-110 transition-transform duration-300">
                   <ShoppingCart className="w-5 h-5" />
@@ -125,7 +146,7 @@ export function DashboardHome() {
                 </div>
               </div>
             </button>
-            <button className="group p-4 border-2 border-amber-200/60 dark:border-amber-800/40 rounded-xl hover:border-amber-400 dark:hover:border-amber-600 bg-gradient-to-br from-amber-50/50 to-transparent dark:from-amber-950/20 dark:to-transparent hover:shadow-md hover:shadow-amber-500/10 transition-all duration-300 text-left">
+            <button onClick={() => onNavigate('ai')} className="group p-4 border-2 border-amber-200/60 dark:border-amber-800/40 rounded-xl hover:border-amber-400 dark:hover:border-amber-600 bg-gradient-to-br from-amber-50/50 to-transparent dark:from-amber-950/20 dark:to-transparent hover:shadow-md hover:shadow-amber-500/10 transition-all duration-300 text-left">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-400 flex items-center justify-center text-white shadow-sm group-hover:scale-110 transition-transform duration-300">
                   <TrendingUp className="w-5 h-5" />
