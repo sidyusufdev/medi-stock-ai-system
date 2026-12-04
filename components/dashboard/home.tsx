@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { TrendingUp, AlertTriangle, ShoppingCart, Pill, BarChart3 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { TrendingUp, AlertTriangle, ShoppingCart, Pill, BarChart3, Plus } from 'lucide-react'
 import { getLowStockMedicines, getMedicines } from '@/app/actions/medicines'
 
 interface DashboardHomeProps {
@@ -68,11 +69,24 @@ export function DashboardHome({ onNavigate, onAddMedicine }: DashboardHomeProps)
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-teal-600 via-emerald-600 to-cyan-600 dark:from-teal-300 dark:via-emerald-300 dark:to-cyan-300 bg-clip-text text-transparent">
-          Welcome to MediStock AI
-        </h1>
-        <p className="text-muted-foreground mt-2">Manage your medicine inventory with intelligence and precision</p>
+      <div className="relative overflow-hidden rounded-2xl border border-teal-200/70 bg-gradient-to-r from-teal-600 via-emerald-600 to-cyan-600 px-5 py-6 text-white shadow-lg shadow-teal-900/10 sm:px-7">
+        <div className="absolute -right-16 -top-20 h-48 w-48 rounded-full border-[30px] border-white/10" />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="mb-1 text-sm font-medium text-teal-50">MediStock AI overview</p>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Welcome to your inventory</h1>
+            <p className="mt-2 max-w-xl text-sm text-teal-50/90 sm:text-base">
+              Keep medicine levels accurate and restock the right items at the right time.
+            </p>
+          </div>
+          <Button
+            onClick={onAddMedicine}
+            className="w-full shrink-0 gap-2 border border-white/30 bg-white text-teal-700 shadow-md hover:bg-teal-50 sm:w-auto"
+          >
+            <Plus className="h-4 w-4" />
+            Add Medicine
+          </Button>
+        </div>
       </div>
 
       {/* Stats Grid */}

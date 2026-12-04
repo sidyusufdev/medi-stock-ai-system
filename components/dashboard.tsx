@@ -38,7 +38,8 @@ const fallbackUser = {
 }
 
 export function Dashboard({ user: initialUser }: DashboardProps) {
-  const [currentPage, setCurrentPage] = useState<'home' | 'medicines' | 'inventory' | 'expiry' | 'purchases' | 'reports' | 'ai' | 'settings'>('home')
+  type DashboardPage = 'home' | 'medicines' | 'inventory' | 'expiry' | 'purchases' | 'reports' | 'ai' | 'settings'
+  const [currentPage, setCurrentPage] = useState<DashboardPage>('home')
   const [addMedicineRequest, setAddMedicineRequest] = useState(0)
   const [user, setUser] = useState(initialUser ?? fallbackUser)
   const [loading, setLoading] = useState(!initialUser)
@@ -137,7 +138,7 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
                   return (
                     <SidebarMenuItem key={item.id}>
                       <SidebarMenuButton
-                        onClick={() => setCurrentPage(item.id as any)}
+                        onClick={() => setCurrentPage(item.id as DashboardPage)}
                         isActive={isActive}
                         className={
                           isActive
@@ -163,7 +164,7 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
                   return (
                     <SidebarMenuItem key={item.id}>
                       <SidebarMenuButton
-                        onClick={() => setCurrentPage(item.id as any)}
+                        onClick={() => setCurrentPage(item.id as DashboardPage)}
                         isActive={isActive}
                         className={
                           isActive
@@ -253,6 +254,7 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
             )}
             {currentPage === 'medicines' && <MedicinesPage addMedicineRequest={addMedicineRequest} />}
             {currentPage === 'inventory' && <InventoryPage />}
+            {currentPage === 'purchases' && <InventoryPage />}
             {currentPage === 'expiry' && <ExpiryPage />}
             {currentPage === 'reports' && <ReportsPage />}
             {currentPage === 'ai' && <AIInsightsPage />}
