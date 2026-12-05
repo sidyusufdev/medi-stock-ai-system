@@ -22,6 +22,8 @@ export async function addMedicine(data: {
   price: string
   costPrice?: string
   manufacturer?: string
+  batchNumber?: string
+  expiryDate?: string
   description?: string
 }) {
   const userId = await getUserId()
@@ -39,6 +41,8 @@ export async function addMedicine(data: {
       price: data.price,
       costPrice: data.costPrice,
       manufacturer: data.manufacturer,
+      batchNumber: data.batchNumber,
+      expiryDate: data.expiryDate,
       description: data.description,
       currentStock: 0,
     })
@@ -54,12 +58,11 @@ export async function getMedicines(searchTerm?: string) {
   const conditions = [eq(medicines.userId, userId)]
 
   if (searchTerm) {
-    conditions.push(
-      or(
-        like(medicines.name, `%${searchTerm}%`),
-        like(medicines.sku, `%${searchTerm}%`),
-      ),
+    const searchCondition = or(
+      like(medicines.name, `%${searchTerm}%`),
+      like(medicines.sku, `%${searchTerm}%`),
     )
+    if (searchCondition) conditions.push(searchCondition)
   }
 
   return await db
@@ -163,6 +166,56 @@ export async function getLowStockMedicines() {
       ),
     )
     .orderBy(medicines.currentStock)
+}
+
+export async function getExpiryAlerts(daysAhead = 90) {
+  const userId = await getUserId()
+  const rows = await db
+    .select()
+    .from(medicines)
+    .where(and(eq(medicines.userId, userId), sql`${medicines.expiryDate} is not null`))
+
+  const now = new Date()
+  now.setHours(0, 0, 0, 0)
+
+  return rows
+    .filter((medicine) => medicine.expiryDate)
+    .map((medicine) => {
+      const expiryDate = new Date(`${medicine.expiryDate}T00:00:00`)
+      const daysUntilExpiry = Math.ceil((expiryDate.getTime() - now.getTime()) / 86400000)
+
+      let severity: 'low' | 'medium' | 'high' | 'critical'
+      if (daysUntilExpiry < 0 || daysUntilExpiry <= 7) severity = 'critical'
+      else if (daysUntilExpiry <= 30) severity = 'high'
+      else if (daysUntilExpiry <= 60) severity = 'medium'
+      else severity = 'low'
+
+      return {
+        id: medicine.id,
+        medicineId: medicine.id,
+        medicineName: medicine.name,
+        batchNumber: medicine.batchNumber || '',
+        expiryDate: medicine.expiryDate,
+        quantity: medicine.currentStock || 0,
+        daysUntilExpiry,
+        severity,
+      }
+    })
+    .filter((alert) => alert.daysUntilExpiry <= daysAhead)
+    .sort((a, b) => a.daysUntilExpiry - b.daysUntilExpiry)
+}
+
+export async function resolveExpiryAlert(medicineId: number) {
+  const userId = await getUserId()
+  const result = await db
+    .update(medicines)
+    .set({ expiryDate: null, updatedAt: new Date() })
+    .where(and(eq(medicines.id, medicineId), eq(medicines.userId, userId)))
+    .returning({ id: medicines.id })
+
+  revalidatePath('/expiry')
+  revalidatePath('/')
+  return result[0] || null
 }
 
 export async function getInventoryLogs(medicineId?: number) {

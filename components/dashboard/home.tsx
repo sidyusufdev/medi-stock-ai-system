@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { TrendingUp, AlertTriangle, ShoppingCart, Pill, BarChart3, Plus } from 'lucide-react'
-import { getLowStockMedicines, getMedicines } from '@/app/actions/medicines'
+import { getExpiryAlerts, getLowStockMedicines, getMedicines } from '@/app/actions/medicines'
 
 interface DashboardHomeProps {
   onNavigate: (page: 'medicines' | 'inventory' | 'expiry' | 'purchases' | 'reports' | 'ai' | 'settings') => void
@@ -14,13 +14,15 @@ interface DashboardHomeProps {
 export function DashboardHome({ onNavigate, onAddMedicine }: DashboardHomeProps) {
   const [totalMedicines, setTotalMedicines] = useState(0)
   const [lowStockItems, setLowStockItems] = useState(0)
+  const [expiryItems, setExpiryItems] = useState(0)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    Promise.all([getMedicines(), getLowStockMedicines()])
-      .then(([medicines, lowStock]) => {
+    Promise.all([getMedicines(), getLowStockMedicines(), getExpiryAlerts(90)])
+      .then(([medicines, lowStock, expiry]) => {
         setTotalMedicines(medicines.length)
         setLowStockItems(lowStock.length)
+        setExpiryItems(expiry.length)
       })
       .catch((error) => {
         console.error('Error loading dashboard summary:', error)
@@ -49,7 +51,7 @@ export function DashboardHome({ onNavigate, onAddMedicine }: DashboardHomeProps)
     },
     {
       title: 'Expiry Alerts',
-      value: '0',
+      value: loading ? '...' : String(expiryItems),
       description: 'Items expiring soon',
       icon: AlertTriangle,
       gradient: 'from-red-500 to-rose-400',

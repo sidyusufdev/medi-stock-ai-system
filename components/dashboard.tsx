@@ -55,8 +55,8 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
     const fetchSession = async () => {
       try {
         const session = await authClient.getSession()
-        if (session?.user) {
-          setUser(session.user as any)
+        if (session.data?.user) {
+          setUser(session.data.user)
         } else {
           setUser(fallbackUser)
         }

@@ -25,6 +25,8 @@ export function MedicineForm({ medicineId, onClose, onSuccess }: MedicineFormPro
     price: '',
     costPrice: '',
     manufacturer: '',
+    batchNumber: '',
+    expiryDate: '',
     description: '',
   })
 
@@ -47,6 +49,8 @@ export function MedicineForm({ medicineId, onClose, onSuccess }: MedicineFormPro
         price: medicine.price || '',
         costPrice: medicine.costPrice || '',
         manufacturer: medicine.manufacturer || '',
+        batchNumber: medicine.batchNumber || '',
+        expiryDate: medicine.expiryDate || '',
         description: medicine.description || '',
       })
     }).catch((reason) => {
@@ -82,6 +86,8 @@ export function MedicineForm({ medicineId, onClose, onSuccess }: MedicineFormPro
         price: formData.price,
         costPrice: formData.costPrice || undefined,
         manufacturer: formData.manufacturer.trim() || undefined,
+        batchNumber: formData.batchNumber.trim() || undefined,
+        expiryDate: formData.expiryDate || undefined,
         description: formData.description.trim() || undefined,
       }
 
@@ -195,6 +201,28 @@ export function MedicineForm({ medicineId, onClose, onSuccess }: MedicineFormPro
             value={formData.costPrice}
             onChange={handleChange}
             placeholder="0.00"
+          />
+        </div>
+
+        <div>
+          <Label htmlFor="batchNumber">Batch Number</Label>
+          <Input
+            id="batchNumber"
+            name="batchNumber"
+            value={formData.batchNumber}
+            onChange={handleChange}
+            placeholder="e.g., BCH-2026-001"
+          />
+        </div>
+
+        <div>
+          <Label htmlFor="expiryDate">Expiry Date</Label>
+          <Input
+            id="expiryDate"
+            name="expiryDate"
+            type="date"
+            value={formData.expiryDate}
+            onChange={handleChange}
           />
         </div>
 

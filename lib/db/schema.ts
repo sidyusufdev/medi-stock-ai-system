@@ -64,6 +64,7 @@ export const medicines = pgTable('medicines', {
   costPrice: decimal('costPrice', { precision: 10, scale: 2 }),
   manufacturer: text('manufacturer'),
   batchNumber: text('batchNumber'),
+  expiryDate: date('expiryDate'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 })

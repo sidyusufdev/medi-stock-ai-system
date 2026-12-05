@@ -27,12 +27,16 @@ interface Medicine {
   minStock: number
   price: string
   manufacturer: string
+  batchNumber?: string
+  expiryDate?: string | null
 }
 
 export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
   const [medicines, setMedicines] = useState<Medicine[]>([])
   const [filteredMedicines, setFilteredMedicines] = useState<Medicine[]>([])
   const [searchTerm, setSearchTerm] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('all')
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
@@ -58,6 +62,8 @@ export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
           minStock: row.minStock,
           price: row.price || '0',
           manufacturer: row.manufacturer || '',
+          batchNumber: row.batchNumber || '',
+          expiryDate: row.expiryDate,
         })))
       } catch (error) {
         console.error('Error fetching medicines:', error)
@@ -70,13 +76,28 @@ export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
   }, [])
 
   useEffect(() => {
-    const filtered = medicines.filter(
-      (m) =>
-        m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        m.sku.toLowerCase().includes(searchTerm.toLowerCase()),
-    )
+    const filtered = medicines.filter((medicine) => {
+      const term = searchTerm.toLowerCase()
+      const matchesSearch =
+        !term ||
+        medicine.name.toLowerCase().includes(term) ||
+        medicine.sku.toLowerCase().includes(term) ||
+        medicine.category.toLowerCase().includes(term) ||
+        medicine.manufacturer.toLowerCase().includes(term)
+
+      const matchesCategory =
+        categoryFilter === 'all' || medicine.category === categoryFilter
+      const status = medicine.currentStock <= medicine.minStock
+        ? 'low'
+        : medicine.currentStock <= medicine.minStock * 1.5
+          ? 'medium'
+          : 'adequate'
+      const matchesStatus = statusFilter === 'all' || status === statusFilter
+
+      return matchesSearch && matchesCategory && matchesStatus
+    })
     setFilteredMedicines(filtered)
-  }, [searchTerm, medicines])
+  }, [searchTerm, categoryFilter, statusFilter, medicines])
 
   const handleFormClose = () => {
     setShowForm(false)
@@ -95,6 +116,8 @@ export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
         minStock: row.minStock,
         price: row.price || '0',
         manufacturer: row.manufacturer || '',
+        batchNumber: row.batchNumber || '',
+        expiryDate: row.expiryDate,
       })))
     })
   }
@@ -130,16 +153,36 @@ export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
       </div>
 
       {/* Search Bar */}
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-2 md:flex-row">
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Search by name or SKU..."
+            placeholder="Search name, SKU, category, or manufacturer..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-9"
           />
         </div>
+        <select
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          className="px-3 py-2 border rounded-md bg-background text-foreground"
+        >
+          <option value="all">All Categories</option>
+          {Array.from(new Set(medicines.map((medicine) => medicine.category))).sort().map((category) => (
+            <option key={category} value={category}>{category}</option>
+          ))}
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="px-3 py-2 border rounded-md bg-background text-foreground"
+        >
+          <option value="all">All Stock Statuses</option>
+          <option value="low">Low Stock</option>
+          <option value="medium">Medium Stock</option>
+          <option value="adequate">Adequate Stock</option>
+        </select>
       </div>
 
       {/* Form Modal */}
@@ -187,6 +230,8 @@ export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
                     <th className="text-left py-3 px-4 font-medium">Category</th>
                     <th className="text-center py-3 px-4 font-medium">Stock</th>
                     <th className="text-center py-3 px-4 font-medium">Status</th>
+                    <th className="text-left py-3 px-4 font-medium">Batch</th>
+                    <th className="text-left py-3 px-4 font-medium">Expiry</th>
                     <th className="text-right py-3 px-4 font-medium">Price</th>
                     <th className="text-center py-3 px-4 font-medium">Actions</th>
                   </tr>
@@ -207,6 +252,14 @@ export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
                           <span className={`text-xs font-medium px-2 py-1 rounded-full ${status.color}`}>
                             {status.label}
                           </span>
+                        </td>
+                        <td className="py-3 px-4 text-muted-foreground">
+                          {medicine.batchNumber || '-'}
+                        </td>
+                        <td className="py-3 px-4 text-muted-foreground">
+                          {medicine.expiryDate
+                            ? new Date(`${medicine.expiryDate}T00:00:00`).toLocaleDateString()
+                            : '-'}
                         </td>
                         <td className="py-3 px-4 text-right font-medium">${medicine.price}</td>
                         <td className="py-3 px-4 text-center">

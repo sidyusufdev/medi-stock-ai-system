@@ -1,25 +1,45 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AlertTriangle, Clock, CheckCircle, Archive } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { getExpiryAlerts, resolveExpiryAlert } from '@/app/actions/medicines'
 
 interface ExpiryAlert {
   id: number
   medicineId: number
   medicineName: string
-  expiryDate: string
+  expiryDate: string | null
   quantity: number
   daysUntilExpiry: number
   severity: 'low' | 'medium' | 'high' | 'critical'
   status: 'active' | 'resolved' | 'dismissed'
+  batchNumber?: string
 }
 
 export function ExpiryPage() {
   const [alerts, setAlerts] = useState<ExpiryAlert[]>([])
   const [filterSeverity, setFilterSeverity] = useState<string>('all')
+  const [loading, setLoading] = useState(true)
+
+  const loadAlerts = async () => {
+    setLoading(true)
+    const rows = await getExpiryAlerts(90)
+    setAlerts(rows.map((row) => ({
+      ...row,
+      status: 'active',
+    })))
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    loadAlerts().catch((error) => {
+      console.error('Error loading expiry alerts:', error)
+      setLoading(false)
+    })
+  }, [])
 
   const getSeverityColor = (severity: string) => {
     switch (severity) {
@@ -51,7 +71,8 @@ export function ExpiryPage() {
     }
   }
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return 'Not set'
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
@@ -59,14 +80,17 @@ export function ExpiryPage() {
     })
   }
 
-  const handleMarkResolved = (id: number) => {
-    // API call to mark as resolved
-    console.log('Mark resolved:', id)
+  const handleMarkResolved = async (medicineId: number) => {
+    await resolveExpiryAlert(medicineId)
+    await loadAlerts()
   }
 
   const handleDismiss = (id: number) => {
-    // API call to dismiss
-    console.log('Dismiss:', id)
+    setAlerts((current) =>
+      current.map((alert) =>
+        alert.id === id ? { ...alert, status: 'dismissed' } : alert,
+      ),
+    )
   }
 
   const filteredAlerts = alerts.filter((alert) => {
