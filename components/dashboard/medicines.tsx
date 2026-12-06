@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Plus, Search, Edit2, Trash2 } from 'lucide-react'
+import { Plus, Search, Edit2, Trash2, QrCode } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { MedicineForm } from './medicine-form'
 import { deleteMedicine, getMedicines } from '@/app/actions/medicines'
+import { MedicineCodeDialog } from './medicine-code'
 
 interface MedicinesPageProps {
   addMedicineRequest?: number
@@ -40,6 +41,7 @@ export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
+  const [codeMedicine, setCodeMedicine] = useState<Medicine | null>(null)
 
   useEffect(() => {
     if (addMedicineRequest > 0) {
@@ -198,6 +200,18 @@ export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
         </Card>
       )}
 
+      {codeMedicine && (
+        <MedicineCodeDialog
+          open={Boolean(codeMedicine)}
+          onOpenChange={(open) => {
+            if (!open) setCodeMedicine(null)
+          }}
+          medicineName={codeMedicine.name}
+          sku={codeMedicine.sku}
+          batchNumber={codeMedicine.batchNumber}
+        />
+      )}
+
       {/* Medicines Table */}
       <Card>
         <CardHeader>
@@ -272,6 +286,13 @@ export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
                               }
                             />
                             <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                onClick={() => setCodeMedicine(medicine)}
+                                className="cursor-pointer"
+                              >
+                                <QrCode className="w-4 h-4 mr-2" />
+                                Barcode / QR
+                              </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={() => {
                                   setEditingId(medicine.id)

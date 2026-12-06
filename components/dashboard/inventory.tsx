@@ -37,7 +37,7 @@ export function InventoryPage() {
   const [filterType, setFilterType] = useState<string>('all')
   const [adjustmentForm, setAdjustmentForm] = useState({
     medicineId: '',
-    type: 'adjustment' as 'adjustment' | 'loss',
+    type: 'purchase' as 'purchase' | 'sale' | 'adjustment' | 'loss',
     quantity: '',
     notes: '',
   })
@@ -55,7 +55,7 @@ export function InventoryPage() {
         undefined,
         adjustmentForm.notes.trim() || undefined,
       )
-      setAdjustmentForm({ medicineId: '', type: 'adjustment', quantity: '', notes: '' })
+      setAdjustmentForm({ medicineId: '', type: 'purchase', quantity: '', notes: '' })
       await loadInventoryData()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to record adjustment')
@@ -133,12 +133,12 @@ export function InventoryPage() {
         </div>
         <Dialog>
           <DialogTrigger
-            render={<Button>Record Adjustment</Button>}
+            render={<Button>Record Movement</Button>}
           />
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Record Inventory Adjustment</DialogTitle>
-              <DialogDescription>Log a manual stock adjustment or loss</DialogDescription>
+              <DialogTitle>Record Inventory Movement</DialogTitle>
+              <DialogDescription>Record a purchase, sale, adjustment, or loss</DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleSubmitAdjustment} className="space-y-4">
@@ -173,11 +173,13 @@ export function InventoryPage() {
                   onChange={(e) =>
                     setAdjustmentForm((prev) => ({
                       ...prev,
-                      type: e.target.value as any,
+                      type: e.target.value as 'purchase' | 'sale' | 'adjustment' | 'loss',
                     }))
                   }
                   className="w-full px-3 py-2 border rounded-md bg-background text-foreground"
                 >
+                  <option value="purchase">Purchase (stock in)</option>
+                  <option value="sale">Sale (stock out)</option>
                   <option value="adjustment">Adjustment</option>
                   <option value="loss">Loss</option>
                 </select>
@@ -265,6 +267,9 @@ export function InventoryPage() {
                     <div>
                       <p className="font-medium">{log.medicineName}</p>
                       <p className="text-sm text-muted-foreground">{log.notes}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(log.createdAt).toLocaleString()}
+                      </p>
                     </div>
                   </div>
                   <div className="text-right">

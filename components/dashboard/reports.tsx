@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Download, BarChart3, TrendingUp, AlertCircle } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { getInventoryLogs, getMedicines } from '@/app/actions/medicines'
+import { getExpiryAlerts, getInventoryLogs, getMedicines } from '@/app/actions/medicines'
 
 interface Report {
   id: string
@@ -23,6 +23,38 @@ function downloadCsv(rows: Array<Array<string | number>>, filename: string) {
   link.download = filename
   link.click()
   URL.revokeObjectURL(url)
+}
+
+function downloadExcel(rows: Array<Array<string | number>>, filename: string) {
+  const table = rows
+    .map((row) => `<tr>${row.map((value) => `<td>${String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</td>`).join('')}</tr>`)
+    .join('')
+  const html = `<html><head><meta charset="utf-8"></head><body><table>${table}</table></body></html>`
+  const url = URL.createObjectURL(new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+function printPdf(title: string, rows: Array<Array<string | number>>) {
+  const tableRows = rows
+    .map((row, index) =>
+      `<tr>${row.map((value) =>
+        `<${index === 0 ? 'th' : 'td'} style="border:1px solid #ddd;padding:8px;text-align:left">${String(value)}</${index === 0 ? 'th' : 'td'}>`
+      ).join('')}</tr>`
+    )
+    .join('')
+  const printWindow = window.open('', '_blank', 'width=900,height=700')
+  if (!printWindow) {
+    window.alert('Please allow pop-ups to export the PDF report.')
+    return
+  }
+  printWindow.document.write(`<html><head><title>${title}</title><style>body{font-family:Arial,sans-serif;padding:24px}h1{font-size:20px}table{border-collapse:collapse;width:100%;font-size:12px}</style></head><body><h1>${title}</h1><table>${tableRows}</table></body></html>`)
+  printWindow.document.close()
+  printWindow.focus()
+  printWindow.print()
 }
 
 export function ReportsPage() {
@@ -81,21 +113,56 @@ export function ReportsPage() {
     },
   ]
 
+  const getInventoryRows = async () => {
+    const medicines = await getMedicines()
+    return [
+      ['Name', 'SKU', 'Category', 'Current Stock', 'Minimum Stock', 'Selling Price', 'Batch', 'Expiry Date'],
+      ...medicines.map((medicine) => [
+        medicine.name,
+        medicine.sku,
+        medicine.category,
+        medicine.currentStock,
+        medicine.minStock,
+        medicine.price || '0',
+        medicine.batchNumber || '',
+        medicine.expiryDate || '',
+      ]),
+    ] as Array<Array<string | number>>
+  }
+
   const handleGenerateReport = async (reportId: string) => {
     setGeneratingReport(reportId)
     try {
-      const medicines = await getMedicines()
-      const rows = [
-        ['Name', 'SKU', 'Category', 'Current Stock', 'Minimum Stock', 'Selling Price'],
-        ...medicines.map((medicine) => [
-          medicine.name,
-          medicine.sku,
-          medicine.category,
-          medicine.currentStock,
-          medicine.minStock,
-          medicine.price || '0',
-        ]),
-      ]
+      let rows = await getInventoryRows()
+      if (reportId === 'sales-analysis') {
+        const logs = await getInventoryLogs()
+        const sales = logs.filter((log) => log.type === 'sale')
+        rows = [
+          ['Date', 'Medicine ID', 'Quantity', 'Previous Stock', 'New Stock', 'Reference', 'Notes'],
+          ...sales.map((log) => [
+            log.createdAt.toISOString(),
+            log.medicineId,
+            log.quantity,
+            log.previousStock,
+            log.newStock,
+            log.reference || '',
+            log.notes || '',
+          ]),
+        ]
+      } else if (reportId === 'expiry-report') {
+        const alerts = await getExpiryAlerts(365)
+        rows = [
+          ['Medicine', 'Batch', 'Expiry Date', 'Quantity', 'Days Until Expiry', 'Severity'],
+          ...alerts.map((alert) => [
+            alert.medicineName,
+            alert.batchNumber,
+            alert.expiryDate || '',
+            alert.quantity,
+            alert.daysUntilExpiry,
+            alert.severity,
+          ]),
+        ]
+      }
       downloadCsv(rows, `${reportId}.csv`)
     } finally {
       setGeneratingReport(null)
@@ -103,11 +170,17 @@ export function ReportsPage() {
   }
 
   const handleExport = (format: 'pdf' | 'excel' | 'csv') => {
-    if (format !== 'csv') {
-      window.alert(`${format.toUpperCase()} export will be available after PDF/Excel support is configured.`)
-      return
-    }
-    void handleGenerateReport('inventory-summary')
+    void (async () => {
+      setGeneratingReport(`export-${format}`)
+      try {
+        const rows = await getInventoryRows()
+        if (format === 'pdf') printPdf('Inventory Summary Report', rows)
+        if (format === 'excel') downloadExcel(rows, 'inventory-summary.xls')
+        if (format === 'csv') downloadCsv(rows, 'inventory-summary.csv')
+      } finally {
+        setGeneratingReport(null)
+      }
+    })()
   }
 
   return (
