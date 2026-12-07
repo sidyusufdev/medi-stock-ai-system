@@ -5,6 +5,7 @@ import { Send, Sparkles, MessageCircle } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { getExpiryAlerts, getLowStockMedicines, getMedicines } from '@/app/actions/medicines'
 
 interface Message {
   id: string
@@ -26,6 +27,11 @@ export function AIInsightsPage() {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const [quickInsights, setQuickInsights] = useState({
+    lowStock: 0,
+    expiry: 0,
+    medicines: 0,
+  })
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -34,6 +40,16 @@ export function AIInsightsPage() {
   useEffect(() => {
     scrollToBottom()
   }, [messages])
+
+  useEffect(() => {
+    Promise.all([getMedicines(), getLowStockMedicines(), getExpiryAlerts(90)])
+      .then(([medicines, lowStock, expiry]) => setQuickInsights({
+        lowStock: lowStock.length,
+        expiry: expiry.length,
+        medicines: medicines.length,
+      }))
+      .catch((error) => console.error('Error loading AI insights:', error))
+  }, [])
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -198,17 +214,17 @@ export function AIInsightsPage() {
             <CardContent className="space-y-3 text-sm">
               <div className="p-3 rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-900">
                 <p className="font-medium mb-1">⚠️ Low Stock Alert</p>
-                <p className="text-xs">No items below minimum threshold</p>
+                <p className="text-xs">{quickInsights.lowStock} items below minimum threshold</p>
               </div>
 
               <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-900">
                 <p className="font-medium mb-1">📅 Expiry Alert</p>
-                <p className="text-xs">No medicines expiring soon</p>
+                <p className="text-xs">{quickInsights.expiry} medicines expire within 90 days</p>
               </div>
 
               <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-900">
                 <p className="font-medium mb-1">📊 Inventory Status</p>
-                <p className="text-xs">System ready - Add medicines to get started</p>
+                <p className="text-xs">{quickInsights.medicines} medicines are currently tracked</p>
               </div>
             </CardContent>
           </Card>

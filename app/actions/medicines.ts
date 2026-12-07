@@ -2,7 +2,7 @@
 
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { medicines, inventoryLogs } from '@/lib/db/schema'
+import { medicines, inventoryLogs, suppliers, userRoles } from '@/lib/db/schema'
 import { eq, and, desc, like, lt, or, sql } from 'drizzle-orm'
 import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
@@ -10,6 +10,16 @@ import { revalidatePath } from 'next/cache'
 async function getUserId() {
   const session = await auth.api.getSession({ headers: await headers() })
   return session?.user?.id || 'guest-user'
+}
+
+async function requireAdmin() {
+  const userId = await getUserId()
+  if (userId === 'guest-user') return
+  const role = await db.select({ role: userRoles.role })
+    .from(userRoles)
+    .where(eq(userRoles.userId, userId))
+    .limit(1)
+  if (role[0]?.role === 'staff') throw new Error('Staff users cannot modify this record')
 }
 
 export async function addMedicine(data: {
@@ -27,6 +37,7 @@ export async function addMedicine(data: {
   description?: string
 }) {
   const userId = await getUserId()
+  await requireAdmin()
 
   const result = await db
     .insert(medicines)
@@ -85,6 +96,7 @@ export async function getMedicineById(id: number) {
 }
 
 export async function updateMedicine(id: number, data: Partial<typeof medicines.$inferInsert>) {
+  await requireAdmin()
   const userId = await getUserId()
 
   const result = await db
@@ -98,6 +110,7 @@ export async function updateMedicine(id: number, data: Partial<typeof medicines.
 }
 
 export async function deleteMedicine(id: number) {
+  await requireAdmin()
   const userId = await getUserId()
 
   const result = await db.delete(medicines).where(and(eq(medicines.id, id), eq(medicines.userId, userId))).returning()
@@ -168,6 +181,26 @@ export async function getLowStockMedicines() {
     .orderBy(medicines.currentStock)
 }
 
+export async function getReorderSuggestions() {
+  const userId = await getUserId()
+  const rows = await db
+    .select()
+    .from(medicines)
+    .where(and(
+      eq(medicines.userId, userId),
+      sql`${medicines.currentStock} < ${medicines.minStock}`,
+    ))
+    .orderBy(medicines.currentStock)
+
+  return rows.map((medicine) => ({
+    ...medicine,
+    reorderQuantity: Math.max(
+      0,
+      (medicine.maxStock || 0) - (medicine.currentStock || 0),
+    ),
+  }))
+}
+
 export async function getExpiryAlerts(daysAhead = 90) {
   const userId = await getUserId()
   const rows = await db
@@ -232,5 +265,68 @@ export async function getInventoryLogs(medicineId?: number) {
     .from(inventoryLogs)
     .where(and(...conditions))
     .orderBy(desc(inventoryLogs.createdAt))
+}
+
+export async function getSuppliers() {
+  const userId = await getUserId()
+  return db
+    .select()
+    .from(suppliers)
+    .where(eq(suppliers.userId, userId))
+    .orderBy(desc(suppliers.createdAt))
+}
+
+export async function addSupplier(data: {
+  name: string
+  email?: string
+  phone?: string
+  address?: string
+  city?: string
+  state?: string
+  postalCode?: string
+  country?: string
+  paymentTerms?: string
+  leadTime?: number
+  rating?: string
+}) {
+  await requireAdmin()
+  const userId = await getUserId()
+  const result = await db.insert(suppliers).values({
+    userId,
+    name: data.name,
+    email: data.email,
+    phone: data.phone,
+    address: data.address,
+    city: data.city,
+    state: data.state,
+    postalCode: data.postalCode,
+    country: data.country,
+    paymentTerms: data.paymentTerms,
+    leadTime: data.leadTime,
+    rating: data.rating,
+  }).returning()
+  revalidatePath('/')
+  return result[0]
+}
+
+export async function updateSupplier(id: number, data: Partial<typeof suppliers.$inferInsert>) {
+  await requireAdmin()
+  const userId = await getUserId()
+  const result = await db.update(suppliers)
+    .set({ ...data, updatedAt: new Date() })
+    .where(and(eq(suppliers.id, id), eq(suppliers.userId, userId)))
+    .returning()
+  revalidatePath('/')
+  return result[0] || null
+}
+
+export async function deleteSupplier(id: number) {
+  await requireAdmin()
+  const userId = await getUserId()
+  const result = await db.delete(suppliers)
+    .where(and(eq(suppliers.id, id), eq(suppliers.userId, userId)))
+    .returning()
+  revalidatePath('/')
+  return result[0] || null
 }
 

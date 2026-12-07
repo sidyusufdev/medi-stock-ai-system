@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Calendar, TrendingDown, TrendingUp, Box } from 'lucide-react'
+import { Calendar, TrendingDown, TrendingUp, Box, PackagePlus } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import { getInventoryLogs, getMedicines, updateMedicineStock } from '@/app/actions/medicines'
+import { getInventoryLogs, getMedicines, getReorderSuggestions, updateMedicineStock } from '@/app/actions/medicines'
 
 interface InventoryLog {
   id: number
@@ -35,6 +35,14 @@ export function InventoryPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [filterType, setFilterType] = useState<string>('all')
+  const [reorderSuggestions, setReorderSuggestions] = useState<Array<{
+    id: number
+    name: string
+    currentStock: number
+    minStock: number
+    reorderQuantity: number
+  }>>([])
+  const [dialogOpen, setDialogOpen] = useState(false)
   const [adjustmentForm, setAdjustmentForm] = useState({
     medicineId: '',
     type: 'purchase' as 'purchase' | 'sale' | 'adjustment' | 'loss',
@@ -65,10 +73,18 @@ export function InventoryPage() {
   }
 
   const loadInventoryData = async () => {
-    const [medicineRows, inventoryRows] = await Promise.all([
+    const [medicineRows, inventoryRows, reorderRows] = await Promise.all([
       getMedicines(),
       getInventoryLogs(),
+      getReorderSuggestions(),
     ])
+    setReorderSuggestions(reorderRows.map((medicine) => ({
+      id: medicine.id,
+      name: medicine.name,
+      currentStock: medicine.currentStock,
+      minStock: medicine.minStock,
+      reorderQuantity: medicine.reorderQuantity,
+    })))
     setMedicines(medicineRows.map((medicine) => ({ id: medicine.id, name: medicine.name })))
     setLogs(inventoryRows.map((log) => ({
       id: log.id,
@@ -131,7 +147,7 @@ export function InventoryPage() {
           <h1 className="text-3xl font-bold tracking-tight">Inventory Tracking</h1>
           <p className="text-muted-foreground">Monitor all inventory movements and adjustments</p>
         </div>
-        <Dialog>
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger
             render={<Button>Record Movement</Button>}
           />
@@ -228,6 +244,46 @@ export function InventoryPage() {
           </DialogContent>
         </Dialog>
       </div>
+
+      {reorderSuggestions.length > 0 && (
+        <Card className="border-amber-200 bg-amber-50/40 dark:border-amber-900/60 dark:bg-amber-950/20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <PackagePlus className="h-5 w-5 text-amber-600" />
+              Reorder Recommendations
+            </CardTitle>
+            <CardDescription>Suggested quantities needed to reach each medicine maximum stock level</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {reorderSuggestions.map((medicine) => (
+                <button
+                  key={medicine.id}
+                  type="button"
+                  onClick={() => {
+                    setAdjustmentForm((current) => ({
+                      ...current,
+                      medicineId: String(medicine.id),
+                      type: 'purchase',
+                      quantity: String(medicine.reorderQuantity),
+                    }))
+                    setDialogOpen(true)
+                  }}
+                  className="rounded-lg border border-amber-200 bg-background p-3 text-left transition-colors hover:border-amber-400"
+                >
+                  <p className="font-medium">{medicine.name}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Stock {medicine.currentStock}/{medicine.minStock} min
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-amber-700">
+                    Reorder {medicine.reorderQuantity} units
+                  </p>
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Filter */}
       <div className="flex gap-2">

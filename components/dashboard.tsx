@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { LogOut, LayoutDashboard, Pill, TrendingUp, AlertTriangle, ShoppingCart, BarChart3, Settings } from 'lucide-react'
+import { LogOut, LayoutDashboard, Pill, TrendingUp, AlertTriangle, ShoppingCart, BarChart3, Settings, Bell } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -20,7 +20,10 @@ import { ExpiryPage } from '@/components/dashboard/expiry'
 import { ReportsPage } from '@/components/dashboard/reports'
 import { AIInsightsPage } from '@/components/dashboard/ai-insights'
 import { SettingsPage } from '@/components/dashboard/settings'
+import { SuppliersPage } from '@/components/dashboard/suppliers'
 import { authClient } from '@/lib/auth-client'
+import { getUserRole, initializeUserAccount } from '@/app/actions/auth'
+import { getExpiryAlerts, getLowStockMedicines } from '@/app/actions/medicines'
 
 interface DashboardProps {
   user?: {
@@ -43,11 +46,20 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
   const [addMedicineRequest, setAddMedicineRequest] = useState(0)
   const [user, setUser] = useState(initialUser ?? fallbackUser)
   const [loading, setLoading] = useState(!initialUser)
+  const [role, setRole] = useState<'admin' | 'staff'>('admin')
+  const [notifications, setNotifications] = useState({
+    lowStock: 0,
+    expiry: 0,
+  })
 
   useEffect(() => {
     // If user is already provided via props, no need to fetch session
     if (initialUser) {
       setUser(initialUser)
+      void initializeUserAccount()
+        .then(() => getUserRole())
+        .then((userRole) => setRole(userRole?.role === 'staff' ? 'staff' : 'admin'))
+        .catch(() => setRole('admin'))
       setLoading(false)
       return
     }
@@ -57,6 +69,10 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
         const session = await authClient.getSession()
         if (session.data?.user) {
           setUser(session.data.user)
+          void initializeUserAccount()
+            .then(() => getUserRole())
+            .then((userRole) => setRole(userRole?.role === 'staff' ? 'staff' : 'admin'))
+            .catch(() => setRole('admin'))
         } else {
           setUser(fallbackUser)
         }
@@ -70,6 +86,19 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
 
     fetchSession()
   }, [initialUser])
+
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('medistock-theme')
+    if (savedTheme === 'dark') document.documentElement.classList.add('dark')
+    if (savedTheme === 'light') document.documentElement.classList.remove('dark')
+
+    Promise.all([getLowStockMedicines(), getExpiryAlerts(90)])
+      .then(([lowStock, expiry]) => setNotifications({
+        lowStock: lowStock.length,
+        expiry: expiry.length,
+      }))
+      .catch((error) => console.error('Error loading notifications:', error))
+  }, [])
 
   const handleLogout = async () => {
     try {
@@ -86,7 +115,7 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
     { id: 'medicines', label: 'Medicines', icon: Pill },
     { id: 'inventory', label: 'Inventory', icon: TrendingUp },
     { id: 'expiry', label: 'Expiry Alerts', icon: AlertTriangle },
-    { id: 'purchases', label: 'Purchases', icon: ShoppingCart },
+    { id: 'purchases', label: 'Suppliers', icon: ShoppingCart },
     { id: 'reports', label: 'Reports', icon: BarChart3 },
     { id: 'ai', label: 'AI Insights', icon: BarChart3 },
     { id: 'settings', label: 'Settings', icon: Settings },
@@ -213,6 +242,39 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
               </h2>
             </div>
 
+            <div className="flex items-center gap-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button variant="ghost" size="sm" className="relative h-9 w-9 p-0" aria-label="Notifications">
+                      <Bell className="h-4 w-4" />
+                      {(notifications.lowStock + notifications.expiry) > 0 && (
+                        <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                          {notifications.lowStock + notifications.expiry}
+                        </span>
+                      )}
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent align="end" className="w-72">
+                  <DropdownMenuLabel>Inventory Notifications</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setCurrentPage('medicines')} className="items-start py-3">
+                    <AlertTriangle className="mr-2 mt-0.5 h-4 w-4 text-amber-600" />
+                    <div>
+                      <p className="font-medium">Low stock</p>
+                      <p className="text-xs text-muted-foreground">{notifications.lowStock} medicine(s) need restocking</p>
+                    </div>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setCurrentPage('expiry')} className="items-start py-3">
+                    <AlertTriangle className="mr-2 mt-0.5 h-4 w-4 text-red-600" />
+                    <div>
+                      <p className="font-medium">Expiry alerts</p>
+                      <p className="text-xs text-muted-foreground">{notifications.expiry} medicine(s) expire within 90 days</p>
+                    </div>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -230,6 +292,7 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
                   <div className="flex flex-col space-y-1">
                     <p className="text-sm font-medium leading-none">{user.name || user.email}</p>
                     <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+                    <p className="text-xs font-medium capitalize text-teal-700">{role} access</p>
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -239,6 +302,7 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            </div>
           </header>
 
           {/* Content Area */}
@@ -252,9 +316,9 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
                 }}
               />
             )}
-            {currentPage === 'medicines' && <MedicinesPage addMedicineRequest={addMedicineRequest} />}
+            {currentPage === 'medicines' && <MedicinesPage addMedicineRequest={addMedicineRequest} readOnly={role === 'staff'} />}
             {currentPage === 'inventory' && <InventoryPage />}
-            {currentPage === 'purchases' && <InventoryPage />}
+            {currentPage === 'purchases' && <SuppliersPage readOnly={role === 'staff'} />}
             {currentPage === 'expiry' && <ExpiryPage />}
             {currentPage === 'reports' && <ReportsPage />}
             {currentPage === 'ai' && <AIInsightsPage />}

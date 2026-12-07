@@ -17,6 +17,7 @@ import { MedicineCodeDialog } from './medicine-code'
 
 interface MedicinesPageProps {
   addMedicineRequest?: number
+  readOnly?: boolean
 }
 
 interface Medicine {
@@ -32,7 +33,7 @@ interface Medicine {
   expiryDate?: string | null
 }
 
-export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
+export function MedicinesPage({ addMedicineRequest = 0, readOnly = false }: MedicinesPageProps) {
   const [medicines, setMedicines] = useState<Medicine[]>([])
   const [filteredMedicines, setFilteredMedicines] = useState<Medicine[]>([])
   const [searchTerm, setSearchTerm] = useState('')
@@ -148,7 +149,7 @@ export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
           <h1 className="text-3xl font-bold tracking-tight">Medicines</h1>
           <p className="text-muted-foreground">Manage your medicine inventory</p>
         </div>
-        <Button onClick={() => setShowForm(true)} className="gap-2">
+        <Button onClick={() => setShowForm(true)} className="gap-2" disabled={readOnly}>
           <Plus className="w-4 h-4" />
           Add Medicine
         </Button>
@@ -293,20 +294,24 @@ export function MedicinesPage({ addMedicineRequest = 0 }: MedicinesPageProps) {
                                 <QrCode className="w-4 h-4 mr-2" />
                                 Barcode / QR
                               </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setEditingId(medicine.id)
-                                  setShowForm(true)
-                                }}
-                                className="cursor-pointer"
-                              >
-                                <Edit2 className="w-4 h-4 mr-2" />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleDelete(medicine.id)} className="cursor-pointer text-red-600">
-                                <Trash2 className="w-4 h-4 mr-2" />
-                                Delete
-                              </DropdownMenuItem>
+                              {!readOnly && (
+                                <>
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setEditingId(medicine.id)
+                                      setShowForm(true)
+                                    }}
+                                    className="cursor-pointer"
+                                  >
+                                    <Edit2 className="w-4 h-4 mr-2" />
+                                    Edit
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleDelete(medicine.id)} className="cursor-pointer text-red-600">
+                                    <Trash2 className="w-4 h-4 mr-2" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                </>
+                              )}
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </td>

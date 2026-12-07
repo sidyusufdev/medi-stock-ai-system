@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Save, Moon, Sun } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { getSession, getUserSettings, saveUserSettings } from '@/app/actions/auth'
 
 export function SettingsPage() {
   const [settings, setSettings] = useState({
@@ -18,11 +19,40 @@ export function SettingsPage() {
   })
 
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    Promise.all([getUserSettings(), getSession()])
+      .then(([savedSettings, session]) => {
+        setSettings((current) => ({
+          ...current,
+          theme: savedSettings.theme === 'dark' ? 'dark' : 'light',
+          notifications: savedSettings.notifications ?? true,
+          lowStockThreshold: savedSettings.lowStockThreshold ?? 10,
+          expiryAlertDays: savedSettings.expiryAlertDays ?? 30,
+          email: session?.user?.email || current.email,
+        }))
+        document.documentElement.classList.toggle('dark', savedSettings.theme === 'dark')
+      })
+      .catch((error) => console.error('Error loading settings:', error))
+  }, [])
 
   const handleSave = async () => {
-    // API call to save settings
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
+    setSaving(true)
+    try {
+      await saveUserSettings({
+        theme: settings.theme as 'light' | 'dark',
+        notifications: settings.notifications,
+        lowStockThreshold: settings.lowStockThreshold,
+        expiryAlertDays: settings.expiryAlertDays,
+      })
+      document.documentElement.classList.toggle('dark', settings.theme === 'dark')
+      localStorage.setItem('medistock-theme', settings.theme)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -72,7 +102,10 @@ export function SettingsPage() {
             <div className="flex gap-3 mt-2">
               <Button
                 variant={settings.theme === 'light' ? 'default' : 'outline'}
-                onClick={() => setSettings((prev) => ({ ...prev, theme: 'light' }))}
+                onClick={() => {
+                  setSettings((prev) => ({ ...prev, theme: 'light' }))
+                  document.documentElement.classList.remove('dark')
+                }}
                 className="gap-2"
               >
                 <Sun className="w-4 h-4" />
@@ -80,7 +113,10 @@ export function SettingsPage() {
               </Button>
               <Button
                 variant={settings.theme === 'dark' ? 'default' : 'outline'}
-                onClick={() => setSettings((prev) => ({ ...prev, theme: 'dark' }))}
+                onClick={() => {
+                  setSettings((prev) => ({ ...prev, theme: 'dark' }))
+                  document.documentElement.classList.add('dark')
+                }}
                 className="gap-2"
               >
                 <Moon className="w-4 h-4" />
@@ -186,7 +222,7 @@ export function SettingsPage() {
 
       {/* Save Button */}
       <div className="flex gap-2">
-        <Button onClick={handleSave} className="gap-2" size="lg">
+        <Button onClick={handleSave} className="gap-2" size="lg" disabled={saving}>
           <Save className="w-4 h-4" />
           {saved ? 'Saved!' : 'Save Settings'}
         </Button>

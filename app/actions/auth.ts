@@ -65,3 +65,56 @@ export async function getUserRole() {
 
   return role[0] || null
 }
+
+export async function getUserSettings() {
+  const userId = await getUserId()
+  const result = await db
+    .select()
+    .from(settings)
+    .where(eq(settings.userId, userId))
+    .limit(1)
+
+  return result[0] || {
+    theme: 'light',
+    notifications: true,
+    lowStockThreshold: 10,
+    expiryAlertDays: 30,
+  }
+}
+
+export async function saveUserSettings(data: {
+  theme: 'light' | 'dark'
+  notifications: boolean
+  lowStockThreshold: number
+  expiryAlertDays: number
+}) {
+  const userId = await getUserId()
+  const existing = await db
+    .select({ id: settings.id })
+    .from(settings)
+    .where(eq(settings.userId, userId))
+    .limit(1)
+
+  if (existing[0]) {
+    await db
+      .update(settings)
+      .set({
+        theme: data.theme,
+        notifications: data.notifications,
+        lowStockThreshold: data.lowStockThreshold,
+        expiryAlertDays: data.expiryAlertDays,
+        updatedAt: new Date(),
+      })
+      .where(eq(settings.id, existing[0].id))
+  } else {
+    await db.insert(settings).values({
+      userId,
+      theme: data.theme,
+      notifications: data.notifications,
+      lowStockThreshold: data.lowStockThreshold,
+      expiryAlertDays: data.expiryAlertDays,
+    })
+  }
+
+  return { success: true }
+}
