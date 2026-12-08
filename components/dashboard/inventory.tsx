@@ -71,19 +71,19 @@ export function InventoryPage() {
     } finally {
       setSaving(false)
     }
+  }
 
-    const handleUndo = async (logId: number) => {
-      if (!window.confirm('Undo this inventory movement and restore the previous stock?')) return
-      setUndoingId(logId)
-      setError('')
-      try {
-        await undoInventoryLog(logId)
-        await loadInventoryData()
-      } catch (reason) {
-        setError(reason instanceof Error ? reason.message : 'Unable to undo inventory movement')
-      } finally {
-        setUndoingId(null)
-      }
+  const handleUndo = async (logId: number) => {
+    if (!window.confirm('Undo this inventory movement and restore the previous stock?')) return
+    setUndoingId(logId)
+    setError('')
+    try {
+      await undoInventoryLog(logId)
+      await loadInventoryData()
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to undo inventory movement')
+    } finally {
+      setUndoingId(null)
     }
   }
 

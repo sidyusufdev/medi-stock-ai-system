@@ -135,77 +135,77 @@ export function MedicinesPage({ addMedicineRequest = 0, readOnly = false }: Medi
     } catch (error) {
       console.error('Error deleting medicine:', error)
     }
+  }
 
-    const parseCsvRows = (text: string) => {
-      return text
-        .replace(/^\uFEFF/, '')
-        .split(/\r?\n/)
-        .filter((line) => line.trim())
-        .map((line) =>
-          line.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map((cell) =>
-            cell.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"').trim(),
-          ) || [],
-        )
+  const parseCsvRows = (text: string) => {
+    return text
+      .replace(/^\uFEFF/, '')
+      .split(/\r?\n/)
+      .filter((line) => line.trim())
+      .map((line) =>
+        line.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map((cell) =>
+          cell.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"').trim(),
+        ) || [],
+      )
+  }
+
+  const handleCsvImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      setImportStatus('Please select a CSV file.')
+      event.target.value = ''
+      return
     }
 
-    const handleCsvImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0]
-      if (!file) return
-      if (!file.name.toLowerCase().endsWith('.csv')) {
-        setImportStatus('Please select a CSV file.')
-        event.target.value = ''
-        return
-      }
+    setImportStatus('Importing...')
+    try {
+      const rows = parseCsvRows(await file.text())
+      if (rows.length < 2) throw new Error('CSV must contain headers and at least one medicine')
 
-      setImportStatus('Importing...')
-      try {
-        const rows = parseCsvRows(await file.text())
-        if (rows.length < 2) throw new Error('CSV must contain headers and at least one medicine')
+      const headers = rows[0].map((header) => header.toLowerCase().replace(/[\s_-]/g, ''))
+      const existingRows = await getMedicines()
+      const existingSkus = new Set(existingRows.map((medicine) => medicine.sku.toLowerCase()))
+      let imported = 0
+      let skipped = 0
 
-        const headers = rows[0].map((header) => header.toLowerCase().replace(/[\s_-]/g, ''))
-        const existingRows = await getMedicines()
-        const existingSkus = new Set(existingRows.map((medicine) => medicine.sku.toLowerCase()))
-        let imported = 0
-        let skipped = 0
-
-        for (const row of rows.slice(1)) {
-          const getValue = (name: string) => row[headers.indexOf(name)] || ''
-          const name = getValue('name')
-          const sku = getValue('sku')
-          if (!name || !sku) {
-            skipped += 1
-            continue
-          }
-          if (existingSkus.has(sku.toLowerCase())) {
-            skipped += 1
-            continue
-          }
-
-          await addMedicine({
-            name,
-            sku,
-            category: getValue('category') || 'General',
-            unit: getValue('unit') || 'units',
-            minStock: Number(getValue('minstock')) || 10,
-            maxStock: Number(getValue('maxstock')) || 100,
-            price: getValue('sellingprice') || getValue('price') || '0',
-            costPrice: getValue('costprice') || undefined,
-            manufacturer: getValue('manufacturer') || undefined,
-            batchNumber: getValue('batch') || getValue('batchnumber') || undefined,
-            expiryDate: getValue('expiry') || getValue('expirydate') || undefined,
-            description: getValue('description') || undefined,
-          })
-          existingSkus.add(sku.toLowerCase())
-          imported += 1
+      for (const row of rows.slice(1)) {
+        const getValue = (name: string) => row[headers.indexOf(name)] || ''
+        const name = getValue('name')
+        const sku = getValue('sku')
+        if (!name || !sku) {
+          skipped += 1
+          continue
+        }
+        if (existingSkus.has(sku.toLowerCase())) {
+          skipped += 1
+          continue
         }
 
-        handleMedicineAdded()
-        setImportStatus(`Imported ${imported} medicine(s); skipped ${skipped}.`)
-      } catch (reason) {
-        setImportStatus(reason instanceof Error ? reason.message : 'Unable to import CSV')
-      } finally {
-        event.target.value = ''
+        await addMedicine({
+          name,
+          sku,
+          category: getValue('category') || 'General',
+          unit: getValue('unit') || 'units',
+          minStock: Number(getValue('minstock')) || 10,
+          maxStock: Number(getValue('maxstock')) || 100,
+          price: getValue('sellingprice') || getValue('price') || '0',
+          costPrice: getValue('costprice') || undefined,
+          manufacturer: getValue('manufacturer') || undefined,
+          batchNumber: getValue('batch') || getValue('batchnumber') || undefined,
+          expiryDate: getValue('expiry') || getValue('expirydate') || undefined,
+          description: getValue('description') || undefined,
+        })
+        existingSkus.add(sku.toLowerCase())
+        imported += 1
       }
+
+      handleMedicineAdded()
+      setImportStatus(`Imported ${imported} medicine(s); skipped ${skipped}.`)
+    } catch (reason) {
+      setImportStatus(reason instanceof Error ? reason.message : 'Unable to import CSV')
+    } finally {
+      event.target.value = ''
     }
   }
 
