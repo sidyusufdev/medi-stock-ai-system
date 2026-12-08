@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Plus, Search, Edit2, Trash2, QrCode } from 'lucide-react'
+import { Plus, Search, Edit2, Trash2, QrCode, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { MedicineForm } from './medicine-form'
-import { deleteMedicine, getMedicines } from '@/app/actions/medicines'
+import { addMedicine, deleteMedicine, getMedicines } from '@/app/actions/medicines'
 import { MedicineCodeDialog } from './medicine-code'
 
 interface MedicinesPageProps {
@@ -43,6 +43,7 @@ export function MedicinesPage({ addMedicineRequest = 0, readOnly = false }: Medi
   const [editingId, setEditingId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [codeMedicine, setCodeMedicine] = useState<Medicine | null>(null)
+  const [importStatus, setImportStatus] = useState('')
 
   useEffect(() => {
     if (addMedicineRequest > 0) {
@@ -134,6 +135,78 @@ export function MedicinesPage({ addMedicineRequest = 0, readOnly = false }: Medi
     } catch (error) {
       console.error('Error deleting medicine:', error)
     }
+
+    const parseCsvRows = (text: string) => {
+      return text
+        .replace(/^\uFEFF/, '')
+        .split(/\r?\n/)
+        .filter((line) => line.trim())
+        .map((line) =>
+          line.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map((cell) =>
+            cell.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"').trim(),
+          ) || [],
+        )
+    }
+
+    const handleCsvImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0]
+      if (!file) return
+      if (!file.name.toLowerCase().endsWith('.csv')) {
+        setImportStatus('Please select a CSV file.')
+        event.target.value = ''
+        return
+      }
+
+      setImportStatus('Importing...')
+      try {
+        const rows = parseCsvRows(await file.text())
+        if (rows.length < 2) throw new Error('CSV must contain headers and at least one medicine')
+
+        const headers = rows[0].map((header) => header.toLowerCase().replace(/[\s_-]/g, ''))
+        const existingRows = await getMedicines()
+        const existingSkus = new Set(existingRows.map((medicine) => medicine.sku.toLowerCase()))
+        let imported = 0
+        let skipped = 0
+
+        for (const row of rows.slice(1)) {
+          const getValue = (name: string) => row[headers.indexOf(name)] || ''
+          const name = getValue('name')
+          const sku = getValue('sku')
+          if (!name || !sku) {
+            skipped += 1
+            continue
+          }
+          if (existingSkus.has(sku.toLowerCase())) {
+            skipped += 1
+            continue
+          }
+
+          await addMedicine({
+            name,
+            sku,
+            category: getValue('category') || 'General',
+            unit: getValue('unit') || 'units',
+            minStock: Number(getValue('minstock')) || 10,
+            maxStock: Number(getValue('maxstock')) || 100,
+            price: getValue('sellingprice') || getValue('price') || '0',
+            costPrice: getValue('costprice') || undefined,
+            manufacturer: getValue('manufacturer') || undefined,
+            batchNumber: getValue('batch') || getValue('batchnumber') || undefined,
+            expiryDate: getValue('expiry') || getValue('expirydate') || undefined,
+            description: getValue('description') || undefined,
+          })
+          existingSkus.add(sku.toLowerCase())
+          imported += 1
+        }
+
+        handleMedicineAdded()
+        setImportStatus(`Imported ${imported} medicine(s); skipped ${skipped}.`)
+      } catch (reason) {
+        setImportStatus(reason instanceof Error ? reason.message : 'Unable to import CSV')
+      } finally {
+        event.target.value = ''
+      }
+    }
   }
 
   const getStockStatus = (current: number, min: number) => {
@@ -149,11 +222,39 @@ export function MedicinesPage({ addMedicineRequest = 0, readOnly = false }: Medi
           <h1 className="text-3xl font-bold tracking-tight">Medicines</h1>
           <p className="text-muted-foreground">Manage your medicine inventory</p>
         </div>
-        <Button onClick={() => setShowForm(true)} className="gap-2" disabled={readOnly}>
-          <Plus className="w-4 h-4" />
-          Add Medicine
-        </Button>
+        <div className="flex gap-2">
+          {!readOnly && (
+            <>
+              <input
+                id="medicine-csv-import"
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={handleCsvImport}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                className="gap-2"
+                onClick={() => document.getElementById('medicine-csv-import')?.click()}
+              >
+                <Upload className="w-4 h-4" />
+                Import CSV
+              </Button>
+            </>
+          )}
+          <Button onClick={() => setShowForm(true)} className="gap-2" disabled={readOnly}>
+            <Plus className="w-4 h-4" />
+            Add Medicine
+          </Button>
+        </div>
       </div>
+
+      {importStatus && (
+        <p role="status" className="rounded-md border bg-muted px-3 py-2 text-sm">
+          {importStatus}
+        </p>
+      )}
 
       {/* Search Bar */}
       <div className="flex flex-col gap-2 md:flex-row">

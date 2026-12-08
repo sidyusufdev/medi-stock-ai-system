@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { getSession, getUserSettings, saveUserSettings } from '@/app/actions/auth'
+import { getSession, getUserSettings, saveUserSettings, updateProfileName } from '@/app/actions/auth'
 
 export function SettingsPage() {
   const [settings, setSettings] = useState({
@@ -16,6 +16,7 @@ export function SettingsPage() {
     expiryAlertDays: 30,
     email: 'demo@example.com',
     storeName: 'My Pharmacy',
+    name: 'User',
   })
 
   const [saved, setSaved] = useState(false)
@@ -31,6 +32,7 @@ export function SettingsPage() {
           lowStockThreshold: savedSettings.lowStockThreshold ?? 10,
           expiryAlertDays: savedSettings.expiryAlertDays ?? 30,
           email: session?.user?.email || current.email,
+          name: session?.user?.name || current.name,
         }))
         document.documentElement.classList.toggle('dark', savedSettings.theme === 'dark')
       })
@@ -46,6 +48,7 @@ export function SettingsPage() {
         lowStockThreshold: settings.lowStockThreshold,
         expiryAlertDays: settings.expiryAlertDays,
       })
+      await updateProfileName(settings.name)
       document.documentElement.classList.toggle('dark', settings.theme === 'dark')
       localStorage.setItem('medistock-theme', settings.theme)
       setSaved(true)
@@ -69,6 +72,15 @@ export function SettingsPage() {
           <CardDescription>Update your account information</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div>
+            <Label htmlFor="profileName">Name</Label>
+            <Input
+              id="profileName"
+              value={settings.name}
+              onChange={(e) => setSettings((prev) => ({ ...prev, name: e.target.value }))}
+              required
+            />
+          </div>
           <div>
             <Label htmlFor="email">Email Address</Label>
             <Input id="email" type="email" value={settings.email} disabled className="bg-muted" />

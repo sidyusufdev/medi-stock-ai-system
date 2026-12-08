@@ -2,7 +2,7 @@
 
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { userRoles, settings } from '@/lib/db/schema'
+import { userRoles, settings, user } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import { headers } from 'next/headers'
 
@@ -117,4 +117,17 @@ export async function saveUserSettings(data: {
   }
 
   return { success: true }
+}
+
+export async function updateProfileName(name: string) {
+  const userId = await getUserId()
+  const normalizedName = name.trim()
+  if (!normalizedName) throw new Error('Name is required')
+
+  await db
+    .update(user)
+    .set({ name: normalizedName, updatedAt: new Date() })
+    .where(eq(user.id, userId))
+
+  return { success: true, name: normalizedName }
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Calendar, TrendingDown, TrendingUp, Box, PackagePlus } from 'lucide-react'
+import { Calendar, TrendingDown, TrendingUp, Box, PackagePlus, RotateCcw } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import { getInventoryLogs, getMedicines, getReorderSuggestions, updateMedicineStock } from '@/app/actions/medicines'
+import { getInventoryLogs, getMedicines, getReorderSuggestions, undoInventoryLog, updateMedicineStock } from '@/app/actions/medicines'
 
 interface InventoryLog {
   id: number
@@ -43,6 +43,7 @@ export function InventoryPage() {
     reorderQuantity: number
   }>>([])
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [undoingId, setUndoingId] = useState<number | null>(null)
   const [adjustmentForm, setAdjustmentForm] = useState({
     medicineId: '',
     type: 'purchase' as 'purchase' | 'sale' | 'adjustment' | 'loss',
@@ -69,6 +70,20 @@ export function InventoryPage() {
       setError(reason instanceof Error ? reason.message : 'Unable to record adjustment')
     } finally {
       setSaving(false)
+    }
+
+    const handleUndo = async (logId: number) => {
+      if (!window.confirm('Undo this inventory movement and restore the previous stock?')) return
+      setUndoingId(logId)
+      setError('')
+      try {
+        await undoInventoryLog(logId)
+        await loadInventoryData()
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : 'Unable to undo inventory movement')
+      } finally {
+        setUndoingId(null)
+      }
     }
   }
 
@@ -328,14 +343,29 @@ export function InventoryPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="font-semibold">
-                      {log.type === 'purchase' || log.type === 'adjustment' ? '+' : '-'}
-                      {log.quantity}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {log.previousStock} → {log.newStock}
-                    </p>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <p className="font-semibold">
+                        {log.type === 'purchase' || log.type === 'adjustment' ? '+' : '-'}
+                        {log.quantity}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {log.previousStock} → {log.newStock}
+                      </p>
+                    </div>
+                    {!log.reference?.startsWith('undo-log-') && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="gap-1"
+                        disabled={undoingId === log.id}
+                        onClick={() => handleUndo(log.id)}
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        {undoingId === log.id ? 'Undoing...' : 'Undo'}
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))}

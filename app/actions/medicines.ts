@@ -267,6 +267,49 @@ export async function getInventoryLogs(medicineId?: number) {
     .orderBy(desc(inventoryLogs.createdAt))
 }
 
+export async function undoInventoryLog(logId: number) {
+  const userId = await getUserId()
+  const logRows = await db
+    .select()
+    .from(inventoryLogs)
+    .where(and(eq(inventoryLogs.id, logId), eq(inventoryLogs.userId, userId)))
+    .limit(1)
+  const log = logRows[0]
+  if (!log) throw new Error('Inventory log not found')
+
+  const undoReference = `undo-log-${logId}`
+  const existingUndo = await db
+    .select({ id: inventoryLogs.id })
+    .from(inventoryLogs)
+    .where(and(eq(inventoryLogs.userId, userId), eq(inventoryLogs.reference, undoReference)))
+    .limit(1)
+  if (existingUndo[0]) throw new Error('This movement has already been undone')
+
+  const medicine = await getMedicineById(log.medicineId)
+  if (!medicine) throw new Error('Medicine not found')
+
+  await db
+    .update(medicines)
+    .set({ currentStock: log.previousStock, updatedAt: new Date() })
+    .where(and(eq(medicines.id, log.medicineId), eq(medicines.userId, userId)))
+
+  await db.insert(inventoryLogs).values({
+    userId,
+    medicineId: log.medicineId,
+    type: 'adjustment',
+    quantity: Math.abs(log.newStock - log.previousStock),
+    previousStock: medicine.currentStock || 0,
+    newStock: log.previousStock,
+    reference: undoReference,
+    notes: `Undo of ${log.type} movement #${log.id}`,
+  })
+
+  revalidatePath('/medicines')
+  revalidatePath('/inventory')
+  revalidatePath('/')
+  return log.previousStock
+}
+
 export async function getSuppliers() {
   const userId = await getUserId()
   return db
