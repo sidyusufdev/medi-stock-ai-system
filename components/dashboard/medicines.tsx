@@ -33,6 +33,19 @@ interface Medicine {
   expiryDate?: string | null
 }
 
+const toMedicine = (row: Awaited<ReturnType<typeof getMedicines>>[number]): Medicine => ({
+  id: row.id,
+  name: row.name,
+  sku: row.sku,
+  category: row.category,
+  currentStock: row.currentStock,
+  minStock: row.minStock,
+  price: row.price || '0',
+  manufacturer: row.manufacturer || '',
+  batchNumber: row.batchNumber || '',
+  expiryDate: row.expiryDate,
+})
+
 export function MedicinesPage({ addMedicineRequest = 0, readOnly = false }: MedicinesPageProps) {
   const [medicines, setMedicines] = useState<Medicine[]>([])
   const [filteredMedicines, setFilteredMedicines] = useState<Medicine[]>([])
@@ -57,18 +70,7 @@ export function MedicinesPage({ addMedicineRequest = 0, readOnly = false }: Medi
       try {
         setLoading(true)
         const rows = await getMedicines()
-        setMedicines(rows.map((row) => ({
-          id: row.id,
-          name: row.name,
-          sku: row.sku,
-          category: row.category,
-          currentStock: row.currentStock,
-          minStock: row.minStock,
-          price: row.price || '0',
-          manufacturer: row.manufacturer || '',
-          batchNumber: row.batchNumber || '',
-          expiryDate: row.expiryDate,
-        })))
+        setMedicines(rows.map(toMedicine))
       } catch (error) {
         console.error('Error fetching medicines:', error)
       } finally {
@@ -110,20 +112,7 @@ export function MedicinesPage({ addMedicineRequest = 0, readOnly = false }: Medi
 
   const handleMedicineAdded = () => {
     handleFormClose()
-    getMedicines().then((rows) => {
-      setMedicines(rows.map((row) => ({
-        id: row.id,
-        name: row.name,
-        sku: row.sku,
-        category: row.category,
-        currentStock: row.currentStock,
-        minStock: row.minStock,
-        price: row.price || '0',
-        manufacturer: row.manufacturer || '',
-        batchNumber: row.batchNumber || '',
-        expiryDate: row.expiryDate,
-      })))
-    })
+    getMedicines().then((rows) => setMedicines(rows.map(toMedicine)))
   }
 
   const handleDelete = async (medicineId: number) => {

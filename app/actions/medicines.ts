@@ -3,7 +3,7 @@
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { medicines, inventoryLogs, suppliers, userRoles } from '@/lib/db/schema'
-import { eq, and, desc, like, lt, or, sql } from 'drizzle-orm'
+import { eq, and, desc, like, or, sql } from 'drizzle-orm'
 import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 
@@ -182,22 +182,10 @@ export async function getLowStockMedicines() {
 }
 
 export async function getReorderSuggestions() {
-  const userId = await getUserId()
-  const rows = await db
-    .select()
-    .from(medicines)
-    .where(and(
-      eq(medicines.userId, userId),
-      sql`${medicines.currentStock} < ${medicines.minStock}`,
-    ))
-    .orderBy(medicines.currentStock)
-
-  return rows.map((medicine) => ({
+  const medicinesToReorder = await getLowStockMedicines()
+  return medicinesToReorder.map((medicine) => ({
     ...medicine,
-    reorderQuantity: Math.max(
-      0,
-      (medicine.maxStock || 0) - (medicine.currentStock || 0),
-    ),
+    reorderQuantity: Math.max(0, medicine.maxStock - medicine.currentStock),
   }))
 }
 
