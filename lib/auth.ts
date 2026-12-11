@@ -12,7 +12,7 @@ export const auth = betterAuth({
   advanced: {
     defaultCookieAttributes:
       process.env.NODE_ENV === 'development'
-        ? { sameSite: 'none', secure: true }
+        ? { sameSite: 'lax', secure: false }
         : { sameSite: 'lax', secure: true },
   },
 })

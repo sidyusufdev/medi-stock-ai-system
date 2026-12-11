@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { LogOut, LayoutDashboard, Pill, TrendingUp, AlertTriangle, ShoppingCart, BarChart3, Settings, Bell } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -26,66 +27,34 @@ import { getUserRole, initializeUserAccount } from '@/app/actions/auth'
 import { getExpiryAlerts, getLowStockMedicines } from '@/app/actions/medicines'
 
 interface DashboardProps {
-  user?: {
+  user: {
     id: string
     name?: string | null
     email?: string | null
     image?: string | null
-  } | null
+  }
 }
 
-const fallbackUser = {
-  id: 'guest-user',
-  name: 'Guest User',
-  email: 'guest@medistock.local',
-}
-
-export function Dashboard({ user: initialUser }: DashboardProps) {
+export function Dashboard({ user }: DashboardProps) {
+  const router = useRouter()
   type DashboardPage = 'home' | 'medicines' | 'inventory' | 'expiry' | 'purchases' | 'reports' | 'ai' | 'settings'
   const [currentPage, setCurrentPage] = useState<DashboardPage>('home')
   const [addMedicineRequest, setAddMedicineRequest] = useState(0)
-  const [user, setUser] = useState(initialUser ?? fallbackUser)
-  const [loading, setLoading] = useState(!initialUser)
-  const [role, setRole] = useState<'admin' | 'staff'>('admin')
+  const [role, setRole] = useState<'admin' | 'staff'>('staff')
   const [notifications, setNotifications] = useState({
     lowStock: 0,
     expiry: 0,
   })
 
   useEffect(() => {
-    // If user is already provided via props, no need to fetch session
-    if (initialUser) {
-      setUser(initialUser)
-      void initializeUserAccount()
-        .then(() => getUserRole())
-        .then((userRole) => setRole(userRole?.role === 'staff' ? 'staff' : 'admin'))
-        .catch(() => setRole('admin'))
-      setLoading(false)
-      return
-    }
-
-    const fetchSession = async () => {
-      try {
-        const session = await authClient.getSession()
-        if (session.data?.user) {
-          setUser(session.data.user)
-          void initializeUserAccount()
-            .then(() => getUserRole())
-            .then((userRole) => setRole(userRole?.role === 'staff' ? 'staff' : 'admin'))
-            .catch(() => setRole('admin'))
-        } else {
-          setUser(fallbackUser)
-        }
-      } catch (error) {
-        console.error('Failed to fetch session:', error)
-        setUser(fallbackUser)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchSession()
-  }, [initialUser])
+    initializeUserAccount()
+      .then(() => getUserRole())
+      .then((userRole) => setRole(userRole?.role === 'admin' ? 'admin' : 'staff'))
+      .catch((error) => {
+        console.error('Failed to initialize account role:', error)
+        setRole('staff')
+      })
+  }, [user.id])
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('medistock-theme')
@@ -106,7 +75,8 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
     } catch (error) {
       console.error('Failed to sign out:', error)
     } finally {
-      setUser(fallbackUser)
+      router.replace('/sign-in')
+      router.refresh()
     }
   }
 
@@ -120,27 +90,6 @@ export function Dashboard({ user: initialUser }: DashboardProps) {
     { id: 'ai', label: 'AI Insights', icon: BarChart3 },
     { id: 'settings', label: 'Settings', icon: Settings },
   ]
-
-  if (loading) {
-    return (
-      <div className="h-screen w-full flex items-center justify-center bg-background">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading dashboard...</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (!user) {
-    return (
-      <div className="h-screen w-full flex items-center justify-center bg-background">
-        <div className="text-center">
-          <p className="text-muted-foreground">Redirecting to login...</p>
-        </div>
-      </div>
-    )
-  }
 
   return (
     <SidebarProvider>

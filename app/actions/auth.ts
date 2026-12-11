@@ -30,8 +30,8 @@ export async function initializeUserAccount() {
   if (!existingRole.length) {
     await db.insert(userRoles).values({
       userId,
-      role: 'admin',
-      permissions: '*',
+      role: 'staff',
+      permissions: null,
     })
   }
 
@@ -63,7 +63,7 @@ export async function getUserRole() {
     .where(eq(userRoles.userId, userId))
     .limit(1)
 
-  return role[0] || null
+  return role[0] || { role: 'staff', permissions: null }
 }
 
 export async function getUserSettings() {

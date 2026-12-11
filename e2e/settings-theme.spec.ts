@@ -1,13 +1,12 @@
 import { expect, test } from '@playwright/test'
 
-test('theme selection updates the dashboard and can be reversed', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await expect(page.getByRole('heading', { name: 'Settings', level: 2 })).toBeVisible()
-
-  await page.getByRole('button', { name: 'Dark' }).click()
-  await expect(page.locator('html')).toHaveClass(/dark/)
-
-  await page.getByRole('button', { name: 'Light' }).click()
-  await expect(page.locator('html')).not.toHaveClass(/dark/)
+test('visitors can open sign-up and return to sign-in', async ({ page }) => {
+  await page.goto('/sign-in')
+  await page.getByRole('link', { name: 'Sign up' }).click()
+  await expect(page).toHaveURL(/\/sign-up$/)
+  await expect(page.getByRole('heading', { name: 'Sign Up' })).toBeVisible()
+  await expect(page.getByLabel('Name')).toBeVisible()
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/sign-in$/)
+  await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible()
 })

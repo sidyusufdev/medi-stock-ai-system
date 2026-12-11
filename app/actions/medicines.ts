@@ -7,19 +7,20 @@ import { eq, and, desc, like, or, sql } from 'drizzle-orm'
 import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 
-async function getUserId() {
+async function requireUserId() {
   const session = await auth.api.getSession({ headers: await headers() })
-  return session?.user?.id || 'guest-user'
+  if (!session?.user) throw new Error('Unauthorized')
+  return session.user.id
 }
 
 async function requireAdmin() {
-  const userId = await getUserId()
-  if (userId === 'guest-user') return
+  const userId = await requireUserId()
   const role = await db.select({ role: userRoles.role })
     .from(userRoles)
     .where(eq(userRoles.userId, userId))
     .limit(1)
-  if (role[0]?.role === 'staff') throw new Error('Staff users cannot modify this record')
+  if (role[0]?.role !== 'admin') throw new Error('Forbidden')
+  return userId
 }
 
 export async function addMedicine(data: {
@@ -36,8 +37,7 @@ export async function addMedicine(data: {
   expiryDate?: string
   description?: string
 }) {
-  const userId = await getUserId()
-  await requireAdmin()
+  const userId = await requireAdmin()
 
   const result = await db
     .insert(medicines)
@@ -64,7 +64,7 @@ export async function addMedicine(data: {
 }
 
 export async function getMedicines(searchTerm?: string) {
-  const userId = await getUserId()
+  const userId = await requireUserId()
 
   const conditions = [eq(medicines.userId, userId)]
 
@@ -84,7 +84,7 @@ export async function getMedicines(searchTerm?: string) {
 }
 
 export async function getMedicineById(id: number) {
-  const userId = await getUserId()
+  const userId = await requireUserId()
 
   const result = await db
     .select()
@@ -95,9 +95,14 @@ export async function getMedicineById(id: number) {
   return result[0] || null
 }
 
-export async function updateMedicine(id: number, data: Partial<typeof medicines.$inferInsert>) {
-  await requireAdmin()
-  const userId = await getUserId()
+type MedicineUpdate = Partial<Pick<
+  typeof medicines.$inferInsert,
+  'name' | 'description' | 'sku' | 'category' | 'unit' | 'minStock' | 'maxStock' |
+  'price' | 'costPrice' | 'manufacturer' | 'batchNumber' | 'expiryDate'
+>>
+
+export async function updateMedicine(id: number, data: MedicineUpdate) {
+  const userId = await requireAdmin()
 
   const result = await db
     .update(medicines)
@@ -110,8 +115,7 @@ export async function updateMedicine(id: number, data: Partial<typeof medicines.
 }
 
 export async function deleteMedicine(id: number) {
-  await requireAdmin()
-  const userId = await getUserId()
+  const userId = await requireAdmin()
 
   const result = await db.delete(medicines).where(and(eq(medicines.id, id), eq(medicines.userId, userId))).returning()
 
@@ -126,7 +130,7 @@ export async function updateMedicineStock(
   reference?: string,
   notes?: string,
 ) {
-  const userId = await getUserId()
+  const userId = await requireUserId()
 
   const medicine = await getMedicineById(medicineId)
   if (!medicine) throw new Error('Medicine not found')
@@ -147,7 +151,7 @@ export async function updateMedicineStock(
   await db
     .update(medicines)
     .set({ currentStock: newStock, updatedAt: new Date() })
-    .where(eq(medicines.id, medicineId))
+    .where(and(eq(medicines.id, medicineId), eq(medicines.userId, userId)))
 
   // Log the transaction
   await db.insert(inventoryLogs).values({
@@ -167,7 +171,7 @@ export async function updateMedicineStock(
 }
 
 export async function getLowStockMedicines() {
-  const userId = await getUserId()
+  const userId = await requireUserId()
 
   return await db
     .select()
@@ -190,7 +194,7 @@ export async function getReorderSuggestions() {
 }
 
 export async function getExpiryAlerts(daysAhead = 90) {
-  const userId = await getUserId()
+  const userId = await requireUserId()
   const rows = await db
     .select()
     .from(medicines)
@@ -227,7 +231,7 @@ export async function getExpiryAlerts(daysAhead = 90) {
 }
 
 export async function resolveExpiryAlert(medicineId: number) {
-  const userId = await getUserId()
+  const userId = await requireUserId()
   const result = await db
     .update(medicines)
     .set({ expiryDate: null, updatedAt: new Date() })
@@ -240,7 +244,7 @@ export async function resolveExpiryAlert(medicineId: number) {
 }
 
 export async function getInventoryLogs(medicineId?: number) {
-  const userId = await getUserId()
+  const userId = await requireUserId()
 
   const conditions = [eq(inventoryLogs.userId, userId)]
 
@@ -256,7 +260,7 @@ export async function getInventoryLogs(medicineId?: number) {
 }
 
 export async function undoInventoryLog(logId: number) {
-  const userId = await getUserId()
+  const userId = await requireUserId()
   const logRows = await db
     .select()
     .from(inventoryLogs)
@@ -299,7 +303,7 @@ export async function undoInventoryLog(logId: number) {
 }
 
 export async function getSuppliers() {
-  const userId = await getUserId()
+  const userId = await requireUserId()
   return db
     .select()
     .from(suppliers)
@@ -320,8 +324,7 @@ export async function addSupplier(data: {
   leadTime?: number
   rating?: string
 }) {
-  await requireAdmin()
-  const userId = await getUserId()
+  const userId = await requireAdmin()
   const result = await db.insert(suppliers).values({
     userId,
     name: data.name,
@@ -340,9 +343,14 @@ export async function addSupplier(data: {
   return result[0]
 }
 
-export async function updateSupplier(id: number, data: Partial<typeof suppliers.$inferInsert>) {
-  await requireAdmin()
-  const userId = await getUserId()
+type SupplierUpdate = Partial<Pick<
+  typeof suppliers.$inferInsert,
+  'name' | 'email' | 'phone' | 'address' | 'city' | 'state' | 'postalCode' |
+  'country' | 'paymentTerms' | 'leadTime' | 'rating'
+>>
+
+export async function updateSupplier(id: number, data: SupplierUpdate) {
+  const userId = await requireAdmin()
   const result = await db.update(suppliers)
     .set({ ...data, updatedAt: new Date() })
     .where(and(eq(suppliers.id, id), eq(suppliers.userId, userId)))
@@ -352,8 +360,7 @@ export async function updateSupplier(id: number, data: Partial<typeof suppliers.
 }
 
 export async function deleteSupplier(id: number) {
-  await requireAdmin()
-  const userId = await getUserId()
+  const userId = await requireAdmin()
   const result = await db.delete(suppliers)
     .where(and(eq(suppliers.id, id), eq(suppliers.userId, userId)))
     .returning()
