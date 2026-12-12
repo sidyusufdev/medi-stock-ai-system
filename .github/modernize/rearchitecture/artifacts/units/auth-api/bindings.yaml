@@ -1,0 +1,7 @@
+unit: auth-api
+bindings:
+  - { type: route-declaration, name: "Better Auth route handler", source_loc: "app/api/auth/[...all]/route.ts:1", target: "Better Auth handler", must_appear_in_target: true, notes: "Catch-all route exports supported HTTP methods." }
+runtime_config:
+  - { key: DATABASE_URL, source_loc: "lib/auth.ts:5", source: env, default_value: null, must_appear_in_target: true, notes: "PostgreSQL connection for Better Auth." }
+  - { key: BETTER_AUTH_SECRET, source_loc: "lib/auth.ts:6", source: env, default_value: null, must_appear_in_target: true, notes: "Session/auth cryptographic secret." }
+  - { key: BETTER_AUTH_URL, source_loc: "lib/auth.ts:7", source: env, default_value: "http://localhost:3000", must_appear_in_target: true, notes: "Auth base URL and trusted origin." }

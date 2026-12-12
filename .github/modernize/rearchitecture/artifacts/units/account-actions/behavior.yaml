@@ -1,0 +1,14 @@
+unit: account-actions
+branches:
+  - { source_loc: "app/actions/auth.ts:10", condition: "Session is absent", behavior: "Throw Unauthorized before account data access.", must_preserve: true }
+  - { source_loc: "app/actions/auth.ts:30", condition: "User has no role row", behavior: "Create a staff role row.", must_preserve: true }
+  - { source_loc: "app/actions/auth.ts:39", condition: "User has no settings row", behavior: "Create default settings.", must_preserve: true }
+side_effects:
+  - { source_loc: "app/actions/auth.ts:30", effect: "Initialize role/settings rows for the current user.", must_preserve: true }
+  - { source_loc: "app/actions/auth.ts:94", effect: "Persist current user's preference updates.", must_preserve: true }
+  - { source_loc: "app/actions/auth.ts:127", effect: "Update current user's profile name.", must_preserve: true }
+error_paths:
+  - { source_loc: "app/actions/auth.ts:10", trigger: "Unauthenticated action call", outcome: "Throw Unauthorized.", contract: "Server-action error", must_preserve: true }
+concurrency:
+  model: async
+  tx_boundary: { source_loc: "app/actions/auth.ts:20", scope: "Role/settings read then insert, and profile/settings writes; no explicit transaction.", isolation: unspecified, must_preserve: false }

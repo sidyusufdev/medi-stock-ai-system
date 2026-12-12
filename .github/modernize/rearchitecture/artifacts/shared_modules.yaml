@@ -1,0 +1,90 @@
+modules:
+  - name: auth-form
+    kind: utility
+    source_loc: "components/auth-form.tsx:11"
+    used_by_units: [home-route, sign-in-route, sign-up-route]
+    fields:
+      - { name: AuthForm, type: "React component(mode: sign-in | sign-up)" }
+      - { name: email, type: string }
+      - { name: password, type: string }
+      - { name: name, type: string }
+    god_class: false
+    split_candidate: false
+    migration_strategy: copy
+    notes: "Single reusable sign-in/sign-up form."
+  - name: dashboard-shell
+    kind: utility
+    source_loc: "components/dashboard.tsx:36"
+    used_by_units: [home-route, dashboard-route]
+    fields:
+      - { name: Dashboard, type: "React component(user)" }
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: "Route wrapper passes an authenticated user to the shared client dashboard."
+  - name: auth-server
+    kind: config
+    source_loc: "lib/auth.ts:4"
+    used_by_units: [auth-api, chat-api, account-actions, medicine-actions]
+    fields:
+      - { name: auth, type: BetterAuth }
+      - { name: getSession, type: "server session lookup via auth.api.getSession" }
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: "Shared auth configuration and session boundary."
+  - name: account-actions
+    kind: utility
+    source_loc: "app/actions/auth.ts:15"
+    used_by_units: [dashboard-shell, settings-screen]
+    fields:
+      - { name: getUserRole, type: "server action" }
+      - { name: initializeUserAccount, type: "server action" }
+      - { name: getSession, type: "server action" }
+      - { name: getUserSettings, type: "server action" }
+      - { name: saveUserSettings, type: "server action" }
+      - { name: updateProfileName, type: "server action" }
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: "Account settings and role operations share one action module."
+  - name: medicine-actions
+    kind: utility
+    source_loc: "app/actions/medicines.ts:26"
+    used_by_units: [dashboard-shell, medicine-screen, inventory-screen, expiry-screen, supplier-screen, reports-screen, insights-screen]
+    fields:
+      - { name: addMedicine, type: "server action" }
+      - { name: getMedicines, type: "server action" }
+      - { name: getMedicineById, type: "server action" }
+      - { name: updateMedicine, type: "server action" }
+      - { name: deleteMedicine, type: "server action" }
+      - { name: updateMedicineStock, type: "server action" }
+      - { name: getLowStockMedicines, type: "server action" }
+      - { name: getReorderSuggestions, type: "server action" }
+      - { name: getExpiryAlerts, type: "server action" }
+      - { name: resolveExpiryAlert, type: "server action" }
+      - { name: getInventoryLogs, type: "server action" }
+      - { name: undoInventoryLog, type: "server action" }
+      - { name: getSuppliers, type: "server action" }
+      - { name: addSupplier, type: "server action" }
+      - { name: updateSupplier, type: "server action" }
+      - { name: deleteSupplier, type: "server action" }
+    god_class: true
+    split_candidate: true
+    migration_strategy: split
+    notes: "One action file owns medicine, stock, expiry and supplier concerns; separate by existing data/business responsibility without adding pass-through layers."
+  - name: database-schema
+    kind: config
+    source_loc: "lib/db/schema.ts:1"
+    used_by_units: [chat-api, account-actions, medicine-actions]
+    fields:
+      - { name: medicines, type: "Drizzle PostgreSQL table" }
+      - { name: suppliers, type: "Drizzle PostgreSQL table" }
+      - { name: inventoryLogs, type: "Drizzle PostgreSQL table" }
+      - { name: user, type: "Drizzle PostgreSQL table" }
+      - { name: userRoles, type: "Drizzle PostgreSQL table" }
+      - { name: settings, type: "Drizzle PostgreSQL table" }
+    god_class: false
+    split_candidate: false
+    migration_strategy: copy
+    notes: "Single schema module is shared persistence metadata; not a service layer."

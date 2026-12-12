@@ -1,0 +1,12 @@
+unit: dashboard-shell
+branches:
+  - { source_loc: "components/dashboard.tsx:46", condition: "Role initialization resolves", behavior: "Set dashboard role to admin only for an admin result; otherwise staff.", must_preserve: true }
+  - { source_loc: "components/dashboard.tsx:57", condition: "Theme preference exists in local storage", behavior: "Apply dark/light class to document root.", must_preserve: true }
+  - { source_loc: "components/dashboard.tsx:68", condition: "User selects logout", behavior: "Call Better Auth sign-out and navigate to sign-in.", must_preserve: true }
+side_effects:
+  - { source_loc: "components/dashboard.tsx:45", effect: "Initialize account role/settings on dashboard mount.", must_preserve: true }
+  - { source_loc: "components/dashboard.tsx:61", effect: "Load low stock and expiry counts for notification menu.", must_preserve: true }
+error_paths:
+  - { source_loc: "components/dashboard.tsx:49", trigger: "Role/settings initialization fails", outcome: "Log error and retain staff UI role.", contract: "Client-side fallback", must_preserve: true }
+concurrency:
+  model: async

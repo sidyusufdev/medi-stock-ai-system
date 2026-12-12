@@ -1,0 +1,15 @@
+unit: home-route
+branches:
+  - source_loc: "app/page.tsx:9"
+    condition: "No authenticated user session"
+    behavior: "Render the sign-in form."
+    must_preserve: true
+  - source_loc: "app/page.tsx:13"
+    condition: "Authenticated user session exists"
+    behavior: "Render Dashboard with the session user."
+    must_preserve: true
+error_paths: []
+side_effects: []
+concurrency:
+  model: async
+  tx_boundary: { source_loc: "app/page.tsx:6", scope: "Session lookup only; no database transaction is opened by this page.", isolation: unspecified, must_preserve: false }

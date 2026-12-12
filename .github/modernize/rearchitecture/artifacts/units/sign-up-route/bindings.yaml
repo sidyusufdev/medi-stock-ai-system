@@ -1,0 +1,4 @@
+unit: sign-up-route
+bindings:
+  - { type: route-declaration, name: "GET /sign-up", source_loc: "app/sign-up/page.tsx:3", target: "SignUpPage", must_appear_in_target: true, notes: "Renders shared AuthForm in sign-up mode." }
+runtime_config: []

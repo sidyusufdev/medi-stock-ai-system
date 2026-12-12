@@ -42,7 +42,7 @@ units:
   - name: auth-api
     trigger: api
     trigger_detail: "HTTP methods /api/auth/[...all], delegated to Better Auth"
-    source_anchors: [{ path: app/api/auth/[...all]/route.ts }]
+    source_anchors: [{ path: "app/api/auth/[...all]/route.ts" }]
     exported_signature: []
     dynamic_entrypoints: []
     depends_on: []
@@ -87,6 +87,7 @@ units:
       - { method: "deleteMedicine(id) -> medicine|null", source_loc: "app/actions/medicines.ts:117", stability: must_preserve }
       - { method: "updateMedicineStock(id,quantity,type,reference?,notes?) -> number", source_loc: "app/actions/medicines.ts:126", stability: must_preserve }
       - { method: "getLowStockMedicines() -> medicine[]", source_loc: "app/actions/medicines.ts:173", stability: must_preserve }
+      - { method: "getReorderSuggestions() -> medicine[] with reorderQuantity", source_loc: "app/actions/medicines.ts:188", stability: must_preserve }
       - { method: "getExpiryAlerts(daysAhead?) -> alert[]", source_loc: "app/actions/medicines.ts:196", stability: must_preserve }
       - { method: "resolveExpiryAlert(id) -> id|null", source_loc: "app/actions/medicines.ts:233", stability: must_preserve }
       - { method: "getInventoryLogs(medicineId?) -> log[]", source_loc: "app/actions/medicines.ts:246", stability: must_preserve }
@@ -118,7 +119,8 @@ units:
       - { unit: insights-screen, via: AIInsightsPage }
       - { unit: settings-screen, via: SettingsPage }
     shared_refs:
-      - { module: dashboard-shell, used_fields: [Dashboard] }
+      - { module: account-actions, used_fields: [getUserRole, initializeUserAccount] }
+      - { module: medicine-actions, used_fields: [getLowStockMedicines, getExpiryAlerts] }
   - name: medicine-screen
     trigger: page
     trigger_detail: "Client navigation: dashboard Medicines"

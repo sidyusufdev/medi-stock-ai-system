@@ -1,0 +1,12 @@
+unit: medicine-screen
+branches:
+  - { source_loc: "components/dashboard/medicines.tsx:78", condition: "Search term, category or stock status changes", behavior: "Filter currently loaded medicine rows.", must_preserve: true }
+  - { source_loc: "components/dashboard/medicines.tsx:156", condition: "CSV contains missing required name/SKU or duplicate SKU", behavior: "Skip the row and include it in skipped count.", must_preserve: true }
+  - { source_loc: "components/dashboard/medicine-form.tsx:64", condition: "Minimum stock exceeds maximum stock", behavior: "Show validation error and do not save.", must_preserve: true }
+side_effects:
+  - { source_loc: "components/dashboard/medicines.tsx:174", effect: "Import valid CSV medicine rows via addMedicine action.", must_preserve: true }
+  - { source_loc: "components/dashboard/medicine-form.tsx:73", effect: "Create or update medicine then refresh inventory list.", must_preserve: true }
+error_paths:
+  - { source_loc: "components/dashboard/medicines.tsx:193", trigger: "CSV parse or server action failure", outcome: "Display import error status.", contract: "Visible status message", must_preserve: true }
+concurrency:
+  model: async

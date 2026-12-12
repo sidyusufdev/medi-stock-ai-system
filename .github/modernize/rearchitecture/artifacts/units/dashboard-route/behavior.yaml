@@ -1,0 +1,15 @@
+unit: dashboard-route
+branches:
+  - source_loc: "app/dashboard/page.tsx:8"
+    condition: "No authenticated user session"
+    behavior: "Redirect to /sign-in."
+    must_preserve: true
+  - source_loc: "app/dashboard/page.tsx:10"
+    condition: "Authenticated user session exists"
+    behavior: "Render Dashboard with the session user."
+    must_preserve: true
+error_paths: []
+side_effects: []
+concurrency:
+  model: async
+  tx_boundary: { source_loc: "app/dashboard/page.tsx:6", scope: "Session lookup only.", isolation: unspecified, must_preserve: false }

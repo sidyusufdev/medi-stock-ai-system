@@ -1,0 +1,4 @@
+unit: dashboard-route
+bindings:
+  - { type: route-declaration, name: "GET /dashboard", source_loc: "app/dashboard/page.tsx:6", target: "DashboardPage", must_appear_in_target: true, notes: "Server page gates access using Better Auth session." }
+runtime_config: []

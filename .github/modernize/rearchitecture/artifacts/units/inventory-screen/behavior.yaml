@@ -1,0 +1,11 @@
+unit: inventory-screen
+branches:
+  - { source_loc: "components/dashboard/inventory.tsx:55", condition: "Stock movement action fails", behavior: "Show error and retain form values.", must_preserve: true }
+  - { source_loc: "components/dashboard/inventory.tsx:76", condition: "User confirms undo", behavior: "Call undo action then reload movements and reorder suggestions.", must_preserve: true }
+  - { source_loc: "components/dashboard/inventory.tsx:285", condition: "User selects reorder suggestion", behavior: "Prefill purchase quantity and open movement dialog.", must_preserve: true }
+side_effects:
+  - { source_loc: "components/dashboard/inventory.tsx:46", effect: "Submit purchase/sale/adjustment/loss stock movement.", must_preserve: true }
+error_paths:
+  - { source_loc: "components/dashboard/inventory.tsx:56", trigger: "Stock action or undo action fails", outcome: "Show message in inventory screen.", contract: "Visible error text", must_preserve: true }
+concurrency:
+  model: async

@@ -1,0 +1,5 @@
+unit: account-actions
+bindings:
+  - { type: route-declaration, name: "Next.js server actions", source_loc: "app/actions/auth.ts:1", target: "exported account actions", must_appear_in_target: true, notes: "Called by dashboard and settings client components." }
+runtime_config:
+  - { key: DATABASE_URL, source_loc: "lib/db/index.ts:4", source: env, default_value: null, must_appear_in_target: true, notes: "PostgreSQL account, role and settings storage." }

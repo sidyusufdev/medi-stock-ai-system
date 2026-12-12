@@ -1,0 +1,11 @@
+unit: supplier-screen
+branches:
+  - { source_loc: "components/dashboard/suppliers.tsx:89", condition: "Form submit succeeds", behavior: "Create/update supplier, close form and reload list.", must_preserve: true }
+  - { source_loc: "components/dashboard/suppliers.tsx:104", condition: "User confirms supplier deletion", behavior: "Delete supplier and reload list.", must_preserve: true }
+  - { source_loc: "components/dashboard/suppliers.tsx:115", condition: "readOnly is true", behavior: "Hide supplier create/edit/delete controls.", must_preserve: true }
+side_effects:
+  - { source_loc: "components/dashboard/suppliers.tsx:94", effect: "Persist supplier create or update through server action.", must_preserve: true }
+error_paths:
+  - { source_loc: "components/dashboard/suppliers.tsx:84", trigger: "Server action rejects or database fails", outcome: "Submission rejects; saving state is reset in finally.", contract: "Propagated action error", must_preserve: true }
+concurrency:
+  model: async

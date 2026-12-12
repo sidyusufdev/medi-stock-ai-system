@@ -1,0 +1,5 @@
+unit: dashboard-shell
+bindings:
+  - { type: convention, name: "Client component", source_loc: "components/dashboard.tsx:1", target: "Dashboard", must_appear_in_target: true, notes: "Owns client navigation among screens." }
+runtime_config:
+  - { key: "medistock-theme", source_loc: "components/dashboard.tsx:58", source: code, default_value: "CSS/system default", must_appear_in_target: true, notes: "Theme preference stored in browser localStorage." }

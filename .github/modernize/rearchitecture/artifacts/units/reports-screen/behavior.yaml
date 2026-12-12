@@ -1,0 +1,9 @@
+unit: reports-screen
+branches:
+  - { source_loc: "components/dashboard/reports.tsx:100", condition: "Report ID is sales-analysis or expiry-report", behavior: "Build report rows from corresponding filtered records; other report IDs use inventory summary.", must_preserve: true }
+  - { source_loc: "components/dashboard/reports.tsx:125", condition: "PDF popup is blocked", behavior: "Tell user to allow pop-ups.", must_preserve: true }
+side_effects:
+  - { source_loc: "components/dashboard/reports.tsx:29", effect: "Download generated CSV, Excel-compatible HTML, or print-to-PDF report.", must_preserve: true }
+error_paths: []
+concurrency:
+  model: async

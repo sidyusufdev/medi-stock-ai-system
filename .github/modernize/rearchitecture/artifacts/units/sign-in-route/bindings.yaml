@@ -1,0 +1,4 @@
+unit: sign-in-route
+bindings:
+  - { type: route-declaration, name: "GET /sign-in", source_loc: "app/sign-in/page.tsx:3", target: "SignInPage", must_appear_in_target: true, notes: "Renders shared AuthForm in sign-in mode." }
+runtime_config: []

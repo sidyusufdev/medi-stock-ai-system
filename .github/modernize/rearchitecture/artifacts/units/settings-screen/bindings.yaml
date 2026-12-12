@@ -1,0 +1,4 @@
+unit: settings-screen
+bindings:
+  - { type: convention, name: "Client dashboard screen", source_loc: "components/dashboard/settings.tsx:1", target: "SettingsPage", must_appear_in_target: true, notes: "Reads/writes settings through account server actions." }
+runtime_config: []

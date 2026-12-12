@@ -1,0 +1,4 @@
+unit: home-route
+bindings:
+  - { type: route-declaration, name: "GET /", source_loc: "app/page.tsx:6", target: "Home", must_appear_in_target: true, notes: "Next.js App Router page; reads server session." }
+runtime_config: []

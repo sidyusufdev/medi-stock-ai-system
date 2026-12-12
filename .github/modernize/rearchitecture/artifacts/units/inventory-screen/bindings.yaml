@@ -1,0 +1,4 @@
+unit: inventory-screen
+bindings:
+  - { type: convention, name: "Client dashboard screen", source_loc: "components/dashboard/inventory.tsx:1", target: "InventoryPage", must_appear_in_target: true, notes: "Loads current medicines, inventory logs and reorder suggestions." }
+runtime_config: []

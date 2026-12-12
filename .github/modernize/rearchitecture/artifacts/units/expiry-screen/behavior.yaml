@@ -1,0 +1,10 @@
+unit: expiry-screen
+branches:
+  - { source_loc: "components/dashboard/expiry.tsx:27", condition: "Expiry alert fetch succeeds", behavior: "Render active alerts with severity and days remaining.", must_preserve: true }
+  - { source_loc: "components/dashboard/expiry.tsx:54", condition: "User marks alert resolved", behavior: "Clear the medicine expiry date then reload alerts.", must_preserve: true }
+  - { source_loc: "components/dashboard/expiry.tsx:59", condition: "User dismisses alert", behavior: "Hide it from the current client list.", must_preserve: true }
+side_effects: []
+error_paths:
+  - { source_loc: "components/dashboard/expiry.tsx:36", trigger: "Alert load fails", outcome: "Log error and stop loading indicator.", contract: "Client error log", must_preserve: true }
+concurrency:
+  model: async

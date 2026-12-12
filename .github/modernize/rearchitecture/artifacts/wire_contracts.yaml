@@ -1,0 +1,65 @@
+contracts:
+  - name: authentication-handler
+    unit: auth-api
+    type: rest
+    stability: must_preserve
+    source_loc: "app/api/auth/[...all]/route.ts"
+    contract:
+      method: "Better Auth-supported HTTP methods"
+      path: "/api/auth/[...all]"
+      request: "Better Auth protocol requests"
+      response: "Better Auth protocol responses and session cookies"
+      error: "Better Auth-defined status and response"
+      auth: "Better Auth session/cookie protocol"
+    target_contract:
+      method: "Next.js route handlers delegate methods to auth.handler"
+      notes: "Preserve Better Auth endpoint and cookie behavior."
+    semantic_divergence: []
+  - name: chat-insights
+    unit: chat-api
+    type: rest
+    stability: must_preserve
+    source_loc: "app/api/chat/route.ts:7"
+    contract:
+      method: "POST"
+      path: "/api/chat"
+      request: "{ message: string } JSON"
+      response: "{ message: string } JSON"
+      error: "401 Unauthorized; 400 Message is required; 500 Internal server error"
+      auth: "Authenticated Better Auth session"
+    target_contract:
+      method: "POST /api/chat accepting JSON and returning JSON"
+      notes: "Keep auth gate, current keyword responses and inventory scoping."
+    semantic_divergence: []
+  - name: medicine-server-actions
+    unit: medicine-actions
+    type: sdk
+    stability: must_preserve
+    source_loc: "app/actions/medicines.ts:26"
+    contract:
+      method: "Exported Next.js server actions"
+      path: "addMedicine, getMedicines, getMedicineById, updateMedicine, deleteMedicine, updateMedicineStock, getLowStockMedicines, getReorderSuggestions, getExpiryAlerts, resolveExpiryAlert, getInventoryLogs, undoInventoryLog, getSuppliers, addSupplier, updateSupplier, deleteSupplier"
+      request: "Typed action arguments"
+      response: "Typed database rows, arrays, numbers, or null"
+      error: "Unauthorized/Forbidden errors and domain errors such as Medicine not found or Insufficient stock"
+      auth: "Session-required; write permissions enforced per action"
+    target_contract:
+      method: "Preserve exported server-action names and argument/result semantics"
+      notes: "Actions are called by client components; user ownership filters are part of the contract."
+    semantic_divergence: []
+  - name: account-server-actions
+    unit: account-actions
+    type: sdk
+    stability: must_preserve
+    source_loc: "app/actions/auth.ts:15"
+    contract:
+      method: "Exported Next.js server actions"
+      path: "getSession, initializeUserAccount, getUserRole, getUserSettings, saveUserSettings, updateProfileName"
+      request: "Typed action arguments where applicable"
+      response: "Session/role/settings or success result"
+      error: "Unauthorized when session is absent"
+      auth: "Better Auth session"
+    target_contract:
+      method: "Preserve exported action signatures and authenticated account ownership"
+      notes: "Client screens consume these functions directly."
+    semantic_divergence: []

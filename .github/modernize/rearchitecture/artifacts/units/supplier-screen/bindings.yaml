@@ -1,0 +1,4 @@
+unit: supplier-screen
+bindings:
+  - { type: convention, name: "Client dashboard screen", source_loc: "components/dashboard/suppliers.tsx:1", target: "SuppliersPage", must_appear_in_target: true, notes: "Admin controls are hidden for read-only mode; authorization is also server-enforced." }
+runtime_config: []

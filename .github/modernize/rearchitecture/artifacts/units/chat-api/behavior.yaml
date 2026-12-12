@@ -1,0 +1,11 @@
+unit: chat-api
+branches:
+  - { source_loc: "app/api/chat/route.ts:10", condition: "No authenticated session", behavior: "Respond 401 Unauthorized.", must_preserve: true }
+  - { source_loc: "app/api/chat/route.ts:16", condition: "Message missing", behavior: "Respond 400 Message is required.", must_preserve: true }
+  - { source_loc: "app/api/chat/route.ts:44", condition: "Message contains low stock, expiry, top, or recommend keyword", behavior: "Build response from current user's inventory and logs.", must_preserve: true }
+side_effects: []
+error_paths:
+  - { source_loc: "app/api/chat/route.ts:68", trigger: "Session/data query or request processing throws", outcome: "Log error and respond 500 Internal server error.", contract: "HTTP 500 text response", must_preserve: true }
+concurrency:
+  model: async
+  tx_boundary: { source_loc: "app/api/chat/route.ts:22", scope: "Parallel read-only inventory queries; no explicit transaction.", isolation: unspecified, must_preserve: false }

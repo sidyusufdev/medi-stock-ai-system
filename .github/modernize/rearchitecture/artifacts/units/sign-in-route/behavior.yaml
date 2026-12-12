@@ -1,0 +1,6 @@
+unit: sign-in-route
+branches: []
+side_effects: []
+error_paths: []
+concurrency:
+  model: sync

@@ -1,0 +1,10 @@
+unit: insights-screen
+branches:
+  - { source_loc: "components/dashboard/ai-insights.tsx:51", condition: "User submits non-empty message", behavior: "Append user message, call chat endpoint and display assistant response.", must_preserve: true }
+  - { source_loc: "components/dashboard/ai-insights.tsx:69", condition: "Chat request throws", behavior: "Log error and append retry guidance message.", must_preserve: true }
+  - { source_loc: "components/dashboard/ai-insights.tsx:37", condition: "Inventory summary calls succeed", behavior: "Show live low-stock, expiry and medicine counts.", must_preserve: true }
+side_effects: []
+error_paths:
+  - { source_loc: "components/dashboard/ai-insights.tsx:69", trigger: "Chat endpoint/network fails", outcome: "Display assistant error guidance and clear loading state.", contract: "Visible chat response", must_preserve: true }
+concurrency:
+  model: async

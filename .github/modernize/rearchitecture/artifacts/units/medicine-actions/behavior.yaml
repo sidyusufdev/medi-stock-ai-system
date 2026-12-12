@@ -1,0 +1,19 @@
+unit: medicine-actions
+branches:
+  - { source_loc: "app/actions/medicines.ts:10", condition: "No authenticated session", behavior: "Reject action with Unauthorized.", must_preserve: true }
+  - { source_loc: "app/actions/medicines.ts:17", condition: "Role is not admin during catalog/supplier write", behavior: "Reject with Forbidden.", must_preserve: true }
+  - { source_loc: "app/actions/medicines.ts:142", condition: "Sale or loss quantity exceeds stock", behavior: "Reject with Insufficient stock.", must_preserve: true }
+  - { source_loc: "app/actions/medicines.ts:220", condition: "Expiry date lies within the requested future horizon or is expired", behavior: "Return severity-classified alert sorted by nearest expiry.", must_preserve: true }
+side_effects:
+  - { source_loc: "app/actions/medicines.ts:48", effect: "Create medicine owned by current user.", must_preserve: true }
+  - { source_loc: "app/actions/medicines.ts:155", effect: "Change stock and write inventory movement log.", must_preserve: true }
+  - { source_loc: "app/actions/medicines.ts:236", effect: "Clear expiry date when alert is resolved.", must_preserve: true }
+  - { source_loc: "app/actions/medicines.ts:286", effect: "Restore previous stock and append undo movement log.", must_preserve: true }
+  - { source_loc: "app/actions/medicines.ts:326", effect: "Create supplier owned by current user.", must_preserve: true }
+error_paths:
+  - { source_loc: "app/actions/medicines.ts:10", trigger: "Unauthenticated action call", outcome: "Throw Unauthorized.", contract: "Server-action error", must_preserve: true }
+  - { source_loc: "app/actions/medicines.ts:17", trigger: "Authenticated user lacks admin role for a restricted write", outcome: "Throw Forbidden.", contract: "Server-action error", must_preserve: true }
+  - { source_loc: "app/actions/medicines.ts:144", trigger: "Insufficient stock or unknown medicine", outcome: "Throw domain error without writing movement.", contract: "Server-action error", must_preserve: true }
+concurrency:
+  model: async
+  tx_boundary: { source_loc: "app/actions/medicines.ts:126", scope: "Stock read, medicine update and log insert are separate operations; undo has similar multi-step writes.", isolation: unspecified, must_preserve: true }

@@ -1,0 +1,71 @@
+flows:
+  - name: better-auth-session-cookie
+    medium: cookie
+    key: "Better Auth session token/cookie"
+    writer:
+      unit: auth-api
+      source_loc: "app/api/auth/[...all]/route.ts"
+    reader:
+      unit: home-route
+      source_loc: "app/page.tsx:7"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Sign in, request /, and verify authenticated dashboard render; sign out and verify sign-in render."
+    notes: "The same session is read by dashboard-route, chat-api, account-actions and medicine-actions."
+  - name: session-shared-with-server-actions
+    medium: cookie
+    key: "Better Auth session token/cookie"
+    writer:
+      unit: auth-api
+      source_loc: "app/api/auth/[...all]/route.ts"
+    reader:
+      unit: medicine-actions
+      source_loc: "app/actions/medicines.ts:9"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Authenticated action request resolves only the current session's user ID; anonymous action request is rejected."
+    notes: "Account actions use the same cookie-backed session boundary."
+  - name: authenticated-dashboard-route
+    medium: cookie
+    key: "Better Auth session token/cookie"
+    writer:
+      unit: auth-api
+      source_loc: "app/api/auth/[...all]/route.ts"
+    reader:
+      unit: dashboard-route
+      source_loc: "app/dashboard/page.tsx:7"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Request /dashboard without a session and verify redirect; with a session verify dashboard render."
+    notes: "The route uses the same cookie-backed Better Auth session."
+  - name: authenticated-chat-api
+    medium: cookie
+    key: "Better Auth session token/cookie"
+    writer:
+      unit: auth-api
+      source_loc: "app/api/auth/[...all]/route.ts"
+    reader:
+      unit: chat-api
+      source_loc: "app/api/chat/route.ts:10"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Verify anonymous API call returns 401 and authenticated call reads only that user's inventory."
+    notes: "The chat API directly validates the session and scopes database queries by user ID."
+  - name: browser-theme-preference
+    medium: framework-context
+    key: "localStorage medistock-theme"
+    writer:
+      unit: settings-screen
+      source_loc: "components/dashboard/settings.tsx:54"
+    reader:
+      unit: dashboard-shell
+      source_loc: "components/dashboard.tsx:58"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Set theme in settings, reload dashboard and verify same class is applied."
+    notes: "Browser localStorage crosses settings and dashboard-shell client units."

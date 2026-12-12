@@ -1,0 +1,11 @@
+unit: settings-screen
+branches:
+  - { source_loc: "components/dashboard/settings.tsx:27", condition: "Saved settings load", behavior: "Populate preference and profile values and apply theme class.", must_preserve: true }
+  - { source_loc: "components/dashboard/settings.tsx:53", condition: "User saves settings", behavior: "Persist preferences and profile name; store theme locally.", must_preserve: true }
+side_effects:
+  - { source_loc: "components/dashboard/settings.tsx:47", effect: "Persist account preferences and profile name.", must_preserve: true }
+  - { source_loc: "components/dashboard/settings.tsx:52", effect: "Update document theme class and localStorage theme key.", must_preserve: true }
+error_paths:
+  - { source_loc: "components/dashboard/settings.tsx:38", trigger: "Settings/session load fails", outcome: "Log error; retain initial settings.", contract: "Client error log", must_preserve: true }
+concurrency:
+  model: async

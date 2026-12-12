@@ -1,0 +1,4 @@
+unit: reports-screen
+bindings:
+  - { type: convention, name: "Client dashboard screen", source_loc: "components/dashboard/reports.tsx:1", target: "ReportsPage", must_appear_in_target: true, notes: "Exports generated in the browser." }
+runtime_config: []

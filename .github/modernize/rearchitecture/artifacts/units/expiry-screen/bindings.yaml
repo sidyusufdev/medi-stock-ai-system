@@ -1,0 +1,4 @@
+unit: expiry-screen
+bindings:
+  - { type: convention, name: "Client dashboard screen", source_loc: "components/dashboard/expiry.tsx:1", target: "ExpiryPage", must_appear_in_target: true, notes: "Expiry alerts are derived from medicine expiry data." }
+runtime_config: []

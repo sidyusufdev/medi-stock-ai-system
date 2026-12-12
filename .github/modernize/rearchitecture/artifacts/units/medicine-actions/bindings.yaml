@@ -1,0 +1,5 @@
+unit: medicine-actions
+bindings:
+  - { type: route-declaration, name: "Next.js server actions", source_loc: "app/actions/medicines.ts:1", target: "exported medicine/inventory/expiry/supplier actions", must_appear_in_target: true, notes: "Session and ownership checks are implemented within the action module." }
+runtime_config:
+  - { key: DATABASE_URL, source_loc: "lib/db/index.ts:4", source: env, default_value: null, must_appear_in_target: true, notes: "PostgreSQL connection." }

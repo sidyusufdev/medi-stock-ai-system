@@ -1,0 +1,4 @@
+unit: insights-screen
+bindings:
+  - { type: convention, name: "Client dashboard screen", source_loc: "components/dashboard/ai-insights.tsx:1", target: "AIInsightsPage", must_appear_in_target: true, notes: "Uses fetch POST /api/chat and account-scoped server actions." }
+runtime_config: []

@@ -1,0 +1,4 @@
+unit: medicine-screen
+bindings:
+  - { type: convention, name: "Client dashboard screen", source_loc: "components/dashboard/medicines.tsx:1", target: "MedicinesPage", must_appear_in_target: true, notes: "Uses client state, server actions and medicine form dialog." }
+runtime_config: []

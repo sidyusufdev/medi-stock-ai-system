@@ -1,0 +1,15 @@
+unit: medicine-actions
+commit: false
+candidate_splits:
+  - id: "app/actions/medicines.ts:26-117"
+    drivers: [concern_split, data_ownership_split]
+    rationale: "Medicine catalog CRUD has a distinct data responsibility from stock movement and supplier records; only separate if this improves ownership without pass-through wrappers."
+    source_slice: { file: "app/actions/medicines.ts", lines: [26, 117] }
+  - id: "app/actions/medicines.ts:126-303"
+    drivers: [concern_split, concurrency_split]
+    rationale: "Stock updates, undo logs, low-stock and expiry rules form an inventory concern with multi-write consistency requirements."
+    source_slice: { file: "app/actions/medicines.ts", lines: [126, 303] }
+  - id: "app/actions/medicines.ts:305-370"
+    drivers: [concern_split, data_ownership_split]
+    rationale: "Supplier CRUD uses its own table and authorization path and can be separated from medicine/inventory actions."
+    source_slice: { file: "app/actions/medicines.ts", lines: [305, 370] }

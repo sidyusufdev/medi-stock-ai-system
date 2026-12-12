@@ -10,7 +10,7 @@ This index is not the full contract. Do not implement from this file alone; foll
 - `wire_contracts.yaml` — read contracts for the unit being changed; filter by `unit`.
 - `shared_modules.yaml` — read rows whose `used_by_units` contains the assigned unit.
 - `cross_unit_state.yaml` — read flows where the unit is the writer or reader. Unmatched/external flows require runtime confirmation.
-- `../project-structure.md`, `../tech-stack.md`, `../data-model.md` — current architecture, dependencies and persisted schema.
+- `project-structure.md`, `tech-stack.md`, `data-model.md` — current architecture, dependencies and persisted schema.
 - No migration boundary is specified: this request is an architecture review/refactor, not a technology migration.
 
 ### Unit artifacts
@@ -37,3 +37,11 @@ For each unit below, read its behavior, bindings, and decomposition files. Behav
 | `settings-screen` | dashboard Settings screen | `units/settings-screen/behavior.yaml`, `bindings.yaml`, `unit_decomposition.yaml` |
 
 Before completion, report artifacts read, behavior preserved, unresolved design decisions and verification evidence. Do not infer a new service boundary from these candidates; this codebase currently deploys as one Next.js application.
+
+## Design Evidence for Cleanup
+
+- Keep the deployment as a modular monolith: the source shows one Next.js application and one PostgreSQL database, with no independent service runtime or message boundary.
+- `app/actions/medicines.ts` concentrates catalog, stock movement, expiry and supplier actions. Its split candidates are in `units/medicine-actions/unit_decomposition.yaml`; they are not a mandate to add pass-through service/repository classes.
+- A stock consistency change should define one transaction around stock mutation plus its movement log, and review undo against intervening movements. Current behavior is recorded in `units/medicine-actions/behavior.yaml`.
+- Role bootstrap requires an explicit account-provisioning decision: new users receive `staff`, while catalog/supplier writes require `admin`. No admin provisioning flow is present in the inspected routes/actions. Do not auto-promote users or change existing roles without owner approval.
+- These are evidence-backed design findings, not committed architecture decisions. Keep changes scoped to an existing responsibility boundary and avoid wrappers that only forward one call.
