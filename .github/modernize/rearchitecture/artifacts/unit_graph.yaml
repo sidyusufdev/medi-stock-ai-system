@@ -1,0 +1,203 @@
+units:
+  - name: home-route
+    trigger: page
+    trigger_detail: "GET /"
+    source_anchors: [{ path: app/page.tsx, line: 6 }]
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on:
+      - { unit: dashboard-shell, via: Dashboard }
+      - { unit: sign-in-route, via: AuthForm }
+    shared_refs:
+      - { module: dashboard-shell, used_fields: [Dashboard] }
+      - { module: auth-form, used_fields: [AuthForm] }
+  - name: dashboard-route
+    trigger: page
+    trigger_detail: "GET /dashboard"
+    source_anchors: [{ path: app/dashboard/page.tsx, line: 6 }]
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on:
+      - { unit: dashboard-shell, via: Dashboard }
+    shared_refs:
+      - { module: dashboard-shell, used_fields: [Dashboard] }
+  - name: sign-in-route
+    trigger: page
+    trigger_detail: "GET /sign-in"
+    source_anchors: [{ path: app/sign-in/page.tsx, line: 3 }]
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - { module: auth-form, used_fields: [AuthForm] }
+  - name: sign-up-route
+    trigger: page
+    trigger_detail: "GET /sign-up"
+    source_anchors: [{ path: app/sign-up/page.tsx, line: 3 }]
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - { module: auth-form, used_fields: [AuthForm] }
+  - name: auth-api
+    trigger: api
+    trigger_detail: "HTTP methods /api/auth/[...all], delegated to Better Auth"
+    source_anchors: [{ path: app/api/auth/[...all]/route.ts }]
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - { module: auth-server, used_fields: [auth] }
+  - name: chat-api
+    trigger: api
+    trigger_detail: "POST /api/chat"
+    source_anchors: [{ path: app/api/chat/route.ts, line: 7 }]
+    exported_signature:
+      - { method: "POST(request: Request) -> Response", source_loc: "app/api/chat/route.ts:7", stability: must_preserve }
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - { module: auth-server, used_fields: [auth] }
+      - { module: database-schema, used_fields: [medicines, inventoryLogs] }
+  - name: account-actions
+    trigger: api
+    trigger_detail: "Next.js server actions exported by app/actions/auth.ts"
+    source_anchors: [{ path: app/actions/auth.ts, line: 15 }]
+    exported_signature:
+      - { method: "getSession() -> session|null", source_loc: "app/actions/auth.ts:15", stability: must_preserve }
+      - { method: "initializeUserAccount() -> success", source_loc: "app/actions/auth.ts:20", stability: must_preserve }
+      - { method: "getUserRole() -> role", source_loc: "app/actions/auth.ts:58", stability: must_preserve }
+      - { method: "getUserSettings() -> settings", source_loc: "app/actions/auth.ts:69", stability: must_preserve }
+      - { method: "saveUserSettings(data) -> success", source_loc: "app/actions/auth.ts:85", stability: must_preserve }
+      - { method: "updateProfileName(name) -> success", source_loc: "app/actions/auth.ts:122", stability: must_preserve }
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - { module: auth-server, used_fields: [auth] }
+      - { module: database-schema, used_fields: [user, userRoles, settings] }
+  - name: medicine-actions
+    trigger: api
+    trigger_detail: "Next.js server actions exported by app/actions/medicines.ts"
+    source_anchors: [{ path: app/actions/medicines.ts, line: 26 }]
+    exported_signature:
+      - { method: "addMedicine(data) -> medicine", source_loc: "app/actions/medicines.ts:26", stability: must_preserve }
+      - { method: "getMedicines(searchTerm?) -> medicine[]", source_loc: "app/actions/medicines.ts:66", stability: must_preserve }
+      - { method: "getMedicineById(id) -> medicine|null", source_loc: "app/actions/medicines.ts:86", stability: must_preserve }
+      - { method: "updateMedicine(id,data) -> medicine|null", source_loc: "app/actions/medicines.ts:104", stability: must_preserve }
+      - { method: "deleteMedicine(id) -> medicine|null", source_loc: "app/actions/medicines.ts:117", stability: must_preserve }
+      - { method: "updateMedicineStock(id,quantity,type,reference?,notes?) -> number", source_loc: "app/actions/medicines.ts:126", stability: must_preserve }
+      - { method: "getLowStockMedicines() -> medicine[]", source_loc: "app/actions/medicines.ts:173", stability: must_preserve }
+      - { method: "getExpiryAlerts(daysAhead?) -> alert[]", source_loc: "app/actions/medicines.ts:196", stability: must_preserve }
+      - { method: "resolveExpiryAlert(id) -> id|null", source_loc: "app/actions/medicines.ts:233", stability: must_preserve }
+      - { method: "getInventoryLogs(medicineId?) -> log[]", source_loc: "app/actions/medicines.ts:246", stability: must_preserve }
+      - { method: "undoInventoryLog(logId) -> number", source_loc: "app/actions/medicines.ts:262", stability: must_preserve }
+      - { method: "getSuppliers() -> supplier[]", source_loc: "app/actions/medicines.ts:305", stability: must_preserve }
+      - { method: "addSupplier(data) -> supplier", source_loc: "app/actions/medicines.ts:314", stability: must_preserve }
+      - { method: "updateSupplier(id,data) -> supplier|null", source_loc: "app/actions/medicines.ts:352", stability: must_preserve }
+      - { method: "deleteSupplier(id) -> supplier|null", source_loc: "app/actions/medicines.ts:362", stability: must_preserve }
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - { module: auth-server, used_fields: [auth] }
+      - { module: database-schema, used_fields: [medicines, inventoryLogs, suppliers, userRoles] }
+  - name: dashboard-shell
+    trigger: page
+    trigger_detail: "Client-side dashboard shell and navigation used by / and /dashboard"
+    source_anchors: [{ path: components/dashboard.tsx, line: 36 }]
+    exported_signature:
+      - { method: "Dashboard({user}) -> ReactElement", source_loc: "components/dashboard.tsx:36", stability: must_preserve }
+    dynamic_entrypoints: []
+    depends_on:
+      - { unit: account-actions, via: getUserRole/initializeUserAccount }
+      - { unit: medicine-actions, via: inventory summary and notifications }
+      - { unit: medicine-screen, via: MedicinesPage }
+      - { unit: inventory-screen, via: InventoryPage }
+      - { unit: expiry-screen, via: ExpiryPage }
+      - { unit: supplier-screen, via: SuppliersPage }
+      - { unit: reports-screen, via: ReportsPage }
+      - { unit: insights-screen, via: AIInsightsPage }
+      - { unit: settings-screen, via: SettingsPage }
+    shared_refs:
+      - { module: dashboard-shell, used_fields: [Dashboard] }
+  - name: medicine-screen
+    trigger: page
+    trigger_detail: "Client navigation: dashboard Medicines"
+    source_anchors:
+      - { path: components/dashboard/medicines.tsx }
+      - { path: components/dashboard/medicine-form.tsx }
+      - { path: components/dashboard/medicine-code.tsx }
+    exported_signature:
+      - { method: "MedicinesPage(props) -> ReactElement", source_loc: "components/dashboard/medicines.tsx:43", stability: must_preserve }
+      - { method: "MedicineForm(props) -> ReactElement", source_loc: "components/dashboard/medicine-form.tsx:18", stability: must_preserve }
+    dynamic_entrypoints: []
+    depends_on:
+      - { unit: medicine-actions, via: catalog CRUD and listing }
+    shared_refs:
+      - { module: medicine-actions, used_fields: [getMedicines, addMedicine, updateMedicine, deleteMedicine] }
+  - name: inventory-screen
+    trigger: page
+    trigger_detail: "Client navigation: dashboard Inventory"
+    source_anchors: [{ path: components/dashboard/inventory.tsx }]
+    exported_signature:
+      - { method: "InventoryPage() -> ReactElement", source_loc: "components/dashboard/inventory.tsx:32", stability: must_preserve }
+    dynamic_entrypoints: []
+    depends_on:
+      - { unit: medicine-actions, via: stock movements, logs and reorder suggestions }
+    shared_refs:
+      - { module: medicine-actions, used_fields: [getMedicines, getInventoryLogs, updateMedicineStock, undoInventoryLog] }
+  - name: expiry-screen
+    trigger: page
+    trigger_detail: "Client navigation: dashboard Expiry Alerts"
+    source_anchors: [{ path: components/dashboard/expiry.tsx }]
+    exported_signature:
+      - { method: "ExpiryPage() -> ReactElement", source_loc: "components/dashboard/expiry.tsx:22", stability: must_preserve }
+    dynamic_entrypoints: []
+    depends_on:
+      - { unit: medicine-actions, via: expiry alert list and resolve }
+    shared_refs:
+      - { module: medicine-actions, used_fields: [getExpiryAlerts, resolveExpiryAlert] }
+  - name: supplier-screen
+    trigger: page
+    trigger_detail: "Client navigation: dashboard Suppliers"
+    source_anchors: [{ path: components/dashboard/suppliers.tsx }]
+    exported_signature:
+      - { method: "SuppliersPage(props) -> ReactElement", source_loc: "components/dashboard/suppliers.tsx:36", stability: must_preserve }
+    dynamic_entrypoints: []
+    depends_on:
+      - { unit: medicine-actions, via: supplier CRUD and listing }
+    shared_refs:
+      - { module: medicine-actions, used_fields: [getSuppliers, addSupplier, updateSupplier, deleteSupplier] }
+  - name: reports-screen
+    trigger: page
+    trigger_detail: "Client navigation: dashboard Reports"
+    source_anchors: [{ path: components/dashboard/reports.tsx }]
+    exported_signature:
+      - { method: "ReportsPage() -> ReactElement", source_loc: "components/dashboard/reports.tsx", stability: must_preserve }
+    dynamic_entrypoints: []
+    depends_on:
+      - { unit: medicine-actions, via: inventory, logs and expiry exports }
+    shared_refs:
+      - { module: medicine-actions, used_fields: [getMedicines, getInventoryLogs, getExpiryAlerts] }
+  - name: insights-screen
+    trigger: page
+    trigger_detail: "Client navigation: dashboard AI Insights"
+    source_anchors: [{ path: components/dashboard/ai-insights.tsx }]
+    exported_signature:
+      - { method: "AIInsightsPage() -> ReactElement", source_loc: "components/dashboard/ai-insights.tsx", stability: must_preserve }
+    dynamic_entrypoints: []
+    depends_on:
+      - { unit: chat-api, via: POST /api/chat }
+      - { unit: medicine-actions, via: live summary data }
+    shared_refs:
+      - { module: medicine-actions, used_fields: [getMedicines, getLowStockMedicines, getExpiryAlerts] }
+  - name: settings-screen
+    trigger: page
+    trigger_detail: "Client navigation: dashboard Settings"
+    source_anchors: [{ path: components/dashboard/settings.tsx }]
+    exported_signature:
+      - { method: "SettingsPage() -> ReactElement", source_loc: "components/dashboard/settings.tsx:12", stability: must_preserve }
+    dynamic_entrypoints: []
+    depends_on:
+      - { unit: account-actions, via: profile and preference actions }
+    shared_refs:
+      - { module: account-actions, used_fields: [getSession, getUserSettings, saveUserSettings, updateProfileName] }
