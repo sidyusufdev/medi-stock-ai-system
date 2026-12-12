@@ -131,38 +131,54 @@ export async function updateMedicineStock(
   notes?: string,
 ) {
   const userId = await requireUserId()
-
-  const medicine = await getMedicineById(medicineId)
-  if (!medicine) throw new Error('Medicine not found')
-
-  const previousStock = medicine.currentStock || 0
-  let newStock = previousStock
-
-  if (type === 'purchase' || type === 'adjustment') {
-    newStock = previousStock + quantity
-  } else if (type === 'sale' || type === 'loss') {
-    if (previousStock < quantity) {
-      throw new Error('Insufficient stock')
-    }
-    newStock = previousStock - quantity
+  if (!Number.isInteger(quantity) || quantity <= 0) {
+    throw new Error('Quantity must be a positive whole number')
   }
 
-  // Update medicine stock
-  await db
-    .update(medicines)
-    .set({ currentStock: newStock, updatedAt: new Date() })
-    .where(and(eq(medicines.id, medicineId), eq(medicines.userId, userId)))
+  const newStock = await db.transaction(async (tx) => {
+    const [medicine] = await tx
+      .select({ currentStock: medicines.currentStock })
+      .from(medicines)
+      .where(and(eq(medicines.id, medicineId), eq(medicines.userId, userId)))
+      .limit(1)
+      .for('update')
 
-  // Log the transaction
-  await db.insert(inventoryLogs).values({
-    userId,
-    medicineId,
-    type,
-    quantity,
-    previousStock,
-    newStock,
-    reference,
-    notes,
+    if (!medicine) throw new Error('Medicine not found')
+
+    const previousStock = medicine.currentStock
+    let updatedStock: number
+
+    switch (type) {
+      case 'purchase':
+      case 'adjustment':
+        updatedStock = previousStock + quantity
+        break
+      case 'sale':
+      case 'loss':
+        if (previousStock < quantity) throw new Error('Insufficient stock')
+        updatedStock = previousStock - quantity
+        break
+      default:
+        throw new Error('Invalid inventory movement type')
+    }
+
+    await tx
+      .update(medicines)
+      .set({ currentStock: updatedStock, updatedAt: new Date() })
+      .where(and(eq(medicines.id, medicineId), eq(medicines.userId, userId)))
+
+    await tx.insert(inventoryLogs).values({
+      userId,
+      medicineId,
+      type,
+      quantity,
+      previousStock,
+      newStock: updatedStock,
+      reference,
+      notes,
+    })
+
+    return updatedStock
   })
 
   revalidatePath('/medicines')
@@ -261,45 +277,71 @@ export async function getInventoryLogs(medicineId?: number) {
 
 export async function undoInventoryLog(logId: number) {
   const userId = await requireUserId()
-  const logRows = await db
-    .select()
-    .from(inventoryLogs)
-    .where(and(eq(inventoryLogs.id, logId), eq(inventoryLogs.userId, userId)))
-    .limit(1)
-  const log = logRows[0]
-  if (!log) throw new Error('Inventory log not found')
+  const restoredStock = await db.transaction(async (tx) => {
+    const [log] = await tx
+      .select()
+      .from(inventoryLogs)
+      .where(and(eq(inventoryLogs.id, logId), eq(inventoryLogs.userId, userId)))
+      .limit(1)
+      .for('update')
 
-  const undoReference = `undo-log-${logId}`
-  const existingUndo = await db
-    .select({ id: inventoryLogs.id })
-    .from(inventoryLogs)
-    .where(and(eq(inventoryLogs.userId, userId), eq(inventoryLogs.reference, undoReference)))
-    .limit(1)
-  if (existingUndo[0]) throw new Error('This movement has already been undone')
+    if (!log) throw new Error('Inventory log not found')
 
-  const medicine = await getMedicineById(log.medicineId)
-  if (!medicine) throw new Error('Medicine not found')
+    const [medicine] = await tx
+      .select({ currentStock: medicines.currentStock })
+      .from(medicines)
+      .where(and(eq(medicines.id, log.medicineId), eq(medicines.userId, userId)))
+      .limit(1)
+      .for('update')
 
-  await db
-    .update(medicines)
-    .set({ currentStock: log.previousStock, updatedAt: new Date() })
-    .where(and(eq(medicines.id, log.medicineId), eq(medicines.userId, userId)))
+    if (!medicine) throw new Error('Medicine not found')
 
-  await db.insert(inventoryLogs).values({
-    userId,
-    medicineId: log.medicineId,
-    type: 'adjustment',
-    quantity: Math.abs(log.newStock - log.previousStock),
-    previousStock: medicine.currentStock || 0,
-    newStock: log.previousStock,
-    reference: undoReference,
-    notes: `Undo of ${log.type} movement #${log.id}`,
+    const undoReference = `undo-log-${logId}`
+    const [existingUndo] = await tx
+      .select({ id: inventoryLogs.id })
+      .from(inventoryLogs)
+      .where(and(eq(inventoryLogs.userId, userId), eq(inventoryLogs.reference, undoReference)))
+      .limit(1)
+
+    if (existingUndo) throw new Error('This movement has already been undone')
+
+    const [latestMovement] = await tx
+      .select({ id: inventoryLogs.id })
+      .from(inventoryLogs)
+      .where(and(
+        eq(inventoryLogs.userId, userId),
+        eq(inventoryLogs.medicineId, log.medicineId),
+      ))
+      .orderBy(desc(inventoryLogs.id))
+      .limit(1)
+
+    if (latestMovement?.id !== log.id || medicine.currentStock !== log.newStock) {
+      throw new Error('Cannot undo a movement after the stock has changed')
+    }
+
+    await tx
+      .update(medicines)
+      .set({ currentStock: log.previousStock, updatedAt: new Date() })
+      .where(and(eq(medicines.id, log.medicineId), eq(medicines.userId, userId)))
+
+    await tx.insert(inventoryLogs).values({
+      userId,
+      medicineId: log.medicineId,
+      type: 'adjustment',
+      quantity: Math.abs(log.newStock - log.previousStock),
+      previousStock: medicine.currentStock,
+      newStock: log.previousStock,
+      reference: undoReference,
+      notes: `Undo of ${log.type} movement #${log.id}`,
+    })
+
+    return log.previousStock
   })
 
   revalidatePath('/medicines')
   revalidatePath('/inventory')
   revalidatePath('/')
-  return log.previousStock
+  return restoredStock
 }
 
 export async function getSuppliers() {
