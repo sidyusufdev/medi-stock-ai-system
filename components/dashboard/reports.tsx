@@ -13,9 +13,25 @@ interface Report {
   icon: React.ReactNode
 }
 
+function escapeHtml(value: string | number) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]!)
+}
+
 function downloadCsv(rows: Array<Array<string | number>>, filename: string) {
   const csv = rows
-    .map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
+    .map((row) => row.map((value) => {
+      const text = String(value)
+      const safeText = typeof value === 'string' && /^[\u0000-\u0020]*[=+\-@]/.test(text)
+        ? `'${text}`
+        : text
+      return `"${safeText.replace(/"/g, '""')}"`
+    }).join(','))
     .join('\n')
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')
@@ -27,7 +43,7 @@ function downloadCsv(rows: Array<Array<string | number>>, filename: string) {
 
 function downloadExcel(rows: Array<Array<string | number>>, filename: string) {
   const table = rows
-    .map((row) => `<tr>${row.map((value) => `<td>${String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</td>`).join('')}</tr>`)
+    .map((row) => `<tr>${row.map((value) => `<td>${escapeHtml(value)}</td>`).join('')}</tr>`)
     .join('')
   const html = `<html><head><meta charset="utf-8"></head><body><table>${table}</table></body></html>`
   const url = URL.createObjectURL(new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8' }))
@@ -42,7 +58,7 @@ function printPdf(title: string, rows: Array<Array<string | number>>) {
   const tableRows = rows
     .map((row, index) =>
       `<tr>${row.map((value) =>
-        `<${index === 0 ? 'th' : 'td'} style="border:1px solid #ddd;padding:8px;text-align:left">${String(value)}</${index === 0 ? 'th' : 'td'}>`
+        `<${index === 0 ? 'th' : 'td'} style="border:1px solid #ddd;padding:8px;text-align:left">${escapeHtml(value)}</${index === 0 ? 'th' : 'td'}>`
       ).join('')}</tr>`
     )
     .join('')
@@ -51,7 +67,8 @@ function printPdf(title: string, rows: Array<Array<string | number>>) {
     window.alert('Please allow pop-ups to export the PDF report.')
     return
   }
-  printWindow.document.write(`<html><head><title>${title}</title><style>body{font-family:Arial,sans-serif;padding:24px}h1{font-size:20px}table{border-collapse:collapse;width:100%;font-size:12px}</style></head><body><h1>${title}</h1><table>${tableRows}</table></body></html>`)
+  const safeTitle = escapeHtml(title)
+  printWindow.document.write(`<html><head><title>${safeTitle}</title><style>body{font-family:Arial,sans-serif;padding:24px}h1{font-size:20px}table{border-collapse:collapse;width:100%;font-size:12px}</style></head><body><h1>${safeTitle}</h1><table>${tableRows}</table></body></html>`)
   printWindow.document.close()
   printWindow.focus()
   printWindow.print()
