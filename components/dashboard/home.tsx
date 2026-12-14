@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { TrendingUp, AlertTriangle, ShoppingCart, Pill, BarChart3, Plus } from 'lucide-react'
+import { getUserSettings } from '@/app/actions/auth'
 import { getExpiryAlerts, getLowStockMedicines, getMedicines } from '@/app/actions/medicines'
 
 interface DashboardHomeProps {
@@ -18,8 +19,9 @@ export function DashboardHome({ onNavigate, onAddMedicine }: DashboardHomeProps)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    Promise.all([getMedicines(), getLowStockMedicines(), getExpiryAlerts(90)])
-      .then(([medicines, lowStock, expiry]) => {
+    Promise.all([getMedicines(), getLowStockMedicines(), getUserSettings()])
+      .then(async ([medicines, lowStock, settings]) => {
+        const expiry = await getExpiryAlerts(settings.expiryAlertDays ?? 30)
         setTotalMedicines(medicines.length)
         setLowStockItems(lowStock.length)
         setExpiryItems(expiry.length)

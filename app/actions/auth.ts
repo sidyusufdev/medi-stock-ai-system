@@ -89,6 +89,12 @@ export async function saveUserSettings(data: {
   expiryAlertDays: number
 }) {
   const userId = await getUserId()
+  if (!Number.isInteger(data.lowStockThreshold) || data.lowStockThreshold < 0 || data.lowStockThreshold > 10000) {
+    throw new Error('Low stock threshold must be a whole number from 0 to 10000')
+  }
+  if (!Number.isInteger(data.expiryAlertDays) || data.expiryAlertDays < 1 || data.expiryAlertDays > 365) {
+    throw new Error('Expiry alert days must be a whole number from 1 to 365')
+  }
   const existing = await db
     .select({ id: settings.id })
     .from(settings)

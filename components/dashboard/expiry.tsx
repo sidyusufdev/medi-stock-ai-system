@@ -5,6 +5,7 @@ import { AlertTriangle, Clock, CheckCircle, Archive } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { getUserSettings } from '@/app/actions/auth'
 import { getExpiryAlerts, resolveExpiryAlert } from '@/app/actions/medicines'
 
 interface ExpiryAlert {
@@ -26,7 +27,8 @@ export function ExpiryPage() {
 
   const loadAlerts = async () => {
     setLoading(true)
-    const rows = await getExpiryAlerts(90)
+    const settings = await getUserSettings()
+    const rows = await getExpiryAlerts(settings.expiryAlertDays ?? 30)
     setAlerts(rows.map((row) => ({
       ...row,
       status: 'active',

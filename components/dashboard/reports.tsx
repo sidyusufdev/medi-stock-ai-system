@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Download, BarChart3, TrendingUp, AlertCircle } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { getUserSettings } from '@/app/actions/auth'
 import { getExpiryAlerts, getInventoryLogs, getMedicines } from '@/app/actions/medicines'
 
 interface Report {
@@ -167,7 +168,8 @@ export function ReportsPage() {
           ]),
         ]
       } else if (reportId === 'expiry-report') {
-        const alerts = await getExpiryAlerts(365)
+        const settings = await getUserSettings()
+        const alerts = await getExpiryAlerts(settings.expiryAlertDays ?? 30)
         rows = [
           ['Medicine', 'Batch', 'Expiry Date', 'Quantity', 'Days Until Expiry', 'Severity'],
           ...alerts.map((alert) => [

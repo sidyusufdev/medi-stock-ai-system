@@ -21,6 +21,7 @@ export function SettingsPage() {
 
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   useEffect(() => {
     Promise.all([getUserSettings(), getSession()])
@@ -41,6 +42,7 @@ export function SettingsPage() {
 
   const handleSave = async () => {
     setSaving(true)
+    setSaveError('')
     try {
       await saveUserSettings({
         theme: settings.theme as 'light' | 'dark',
@@ -53,6 +55,8 @@ export function SettingsPage() {
       localStorage.setItem('medistock-theme', settings.theme)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Unable to save settings')
     } finally {
       setSaving(false)
     }
@@ -185,10 +189,12 @@ export function SettingsPage() {
               onChange={(e) =>
                 setSettings((prev) => ({
                   ...prev,
-                  lowStockThreshold: parseInt(e.target.value),
+                  lowStockThreshold: Number(e.target.value),
                 }))
               }
-              min="1"
+              min="0"
+              max="10000"
+              step="1"
             />
             <p className="text-xs text-muted-foreground mt-1">
               Alert when stock falls below this level
@@ -204,10 +210,12 @@ export function SettingsPage() {
               onChange={(e) =>
                 setSettings((prev) => ({
                   ...prev,
-                  expiryAlertDays: parseInt(e.target.value),
+                  expiryAlertDays: Number(e.target.value),
                 }))
               }
               min="1"
+              max="365"
+              step="1"
             />
             <p className="text-xs text-muted-foreground mt-1">
               Alert when medicines will expire within this many days
@@ -239,6 +247,11 @@ export function SettingsPage() {
           {saved ? 'Saved!' : 'Save Settings'}
         </Button>
       </div>
+      {saveError && (
+        <p className="text-sm text-red-600" role="alert">
+          {saveError}
+        </p>
+      )}
     </div>
   )
 }
