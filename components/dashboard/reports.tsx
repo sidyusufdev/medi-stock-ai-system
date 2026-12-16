@@ -5,7 +5,12 @@ import { Download, BarChart3, TrendingUp, AlertCircle } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { getUserSettings } from '@/app/actions/auth'
-import { getExpiryAlerts, getInventoryLogs, getMedicines } from '@/app/actions/medicines'
+import {
+  getExpiryAlerts,
+  getInventoryLogs,
+  getMedicines,
+  getSupplierPerformanceReport,
+} from '@/app/actions/medicines'
 
 interface Report {
   id: string
@@ -77,6 +82,7 @@ function printPdf(title: string, rows: Array<Array<string | number>>) {
 
 export function ReportsPage() {
   const [generatingReport, setGeneratingReport] = useState<string | null>(null)
+  const [reportError, setReportError] = useState('')
   const [metrics, setMetrics] = useState({
     inventoryValue: 0,
     averageStock: 0,
@@ -126,7 +132,7 @@ export function ReportsPage() {
     {
       id: 'supplier-performance',
       name: 'Supplier Performance',
-      description: 'Supplier ratings, delivery times, and procurement analysis',
+      description: 'Supplier ratings, expected lead times, order volumes, and purchase spend',
       icon: <TrendingUp className="w-5 h-5" />,
     },
   ]
@@ -150,8 +156,9 @@ export function ReportsPage() {
 
   const handleGenerateReport = async (reportId: string) => {
     setGeneratingReport(reportId)
+    setReportError('')
     try {
-      let rows = await getInventoryRows()
+      let rows: Array<Array<string | number>>
       if (reportId === 'sales-analysis') {
         const logs = await getInventoryLogs()
         const sales = logs.filter((log) => log.type === 'sale')
@@ -181,8 +188,26 @@ export function ReportsPage() {
             alert.severity,
           ]),
         ]
+      } else if (reportId === 'supplier-performance') {
+        const suppliers = await getSupplierPerformanceReport()
+        rows = [
+          ['Supplier', 'Rating', 'Expected Lead Time (days)', 'Payment Terms', 'Purchase Orders', 'Units Ordered', 'Total Spend'],
+          ...suppliers.map((supplier) => [
+            supplier.name,
+            supplier.rating || 'Not rated',
+            supplier.leadTime ?? 'Not set',
+            supplier.paymentTerms || 'Not set',
+            supplier.orderCount,
+            supplier.unitsOrdered,
+            supplier.totalSpend,
+          ]),
+        ]
+      } else {
+        rows = await getInventoryRows()
       }
       downloadCsv(rows, `${reportId}.csv`)
+    } catch (error) {
+      setReportError(error instanceof Error ? error.message : 'Unable to generate report')
     } finally {
       setGeneratingReport(null)
     }
@@ -248,6 +273,11 @@ export function ReportsPage() {
       {/* Available Reports */}
       <div>
         <h2 className="text-xl font-semibold mb-4">Available Reports</h2>
+        {reportError && (
+          <p className="mb-4 text-sm text-red-600" role="alert">
+            {reportError}
+          </p>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {reports.map((report) => (
             <Card key={report.id} className="hover:border-primary/50 transition-colors">

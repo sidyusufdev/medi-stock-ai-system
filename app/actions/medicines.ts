@@ -2,7 +2,7 @@
 
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { medicines, inventoryLogs, suppliers, userRoles } from '@/lib/db/schema'
+import { medicines, inventoryLogs, suppliers, purchases, userRoles } from '@/lib/db/schema'
 import { eq, and, desc, like, or, sql } from 'drizzle-orm'
 import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
@@ -351,6 +351,38 @@ export async function getSuppliers() {
     .from(suppliers)
     .where(eq(suppliers.userId, userId))
     .orderBy(desc(suppliers.createdAt))
+}
+
+export async function getSupplierPerformanceReport() {
+  const userId = await requireUserId()
+
+  return db
+    .select({
+      name: suppliers.name,
+      rating: suppliers.rating,
+      leadTime: suppliers.leadTime,
+      paymentTerms: suppliers.paymentTerms,
+      orderCount: sql<number>`count(${purchases.id})::int`,
+      unitsOrdered: sql<number>`coalesce(sum(${purchases.quantity}), 0)::int`,
+      totalSpend: sql<string>`coalesce(sum(${purchases.totalCost}), 0)::text`,
+    })
+    .from(suppliers)
+    .leftJoin(
+      purchases,
+      and(
+        eq(purchases.supplierId, suppliers.id),
+        eq(purchases.userId, userId),
+      ),
+    )
+    .where(eq(suppliers.userId, userId))
+    .groupBy(
+      suppliers.id,
+      suppliers.name,
+      suppliers.rating,
+      suppliers.leadTime,
+      suppliers.paymentTerms,
+    )
+    .orderBy(desc(sql`count(${purchases.id})`))
 }
 
 export async function addSupplier(data: {
