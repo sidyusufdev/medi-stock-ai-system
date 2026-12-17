@@ -2,7 +2,7 @@
 
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { medicines, inventoryLogs, suppliers, purchases, userRoles } from '@/lib/db/schema'
+import { medicines, inventoryLogs, suppliers, purchases, expiryAlerts, userRoles } from '@/lib/db/schema'
 import { eq, and, desc, like, or, sql } from 'drizzle-orm'
 import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
@@ -216,6 +216,18 @@ export async function getExpiryAlerts(daysAhead = 90) {
     .from(medicines)
     .where(and(eq(medicines.userId, userId), sql`${medicines.expiryDate} is not null`))
 
+  const savedStatuses = await db
+    .select({
+      medicineId: expiryAlerts.medicineId,
+      status: expiryAlerts.status,
+    })
+    .from(expiryAlerts)
+    .where(eq(expiryAlerts.userId, userId))
+
+  const statusByMedicine = new Map(
+    savedStatuses.map((alert) => [alert.medicineId, alert.status]),
+  )
+
   const now = new Date()
   now.setHours(0, 0, 0, 0)
 
@@ -240,23 +252,123 @@ export async function getExpiryAlerts(daysAhead = 90) {
         quantity: medicine.currentStock || 0,
         daysUntilExpiry,
         severity,
+        status: statusByMedicine.get(medicine.id) === 'active'
+          ? 'active'
+          : statusByMedicine.get(medicine.id) || 'active',
       }
     })
-    .filter((alert) => alert.daysUntilExpiry <= daysAhead)
+    .filter((alert) =>
+      alert.daysUntilExpiry <= daysAhead
+      && alert.status === 'active',
+    )
     .sort((a, b) => a.daysUntilExpiry - b.daysUntilExpiry)
 }
 
 export async function resolveExpiryAlert(medicineId: number) {
   const userId = await requireUserId()
-  const result = await db
-    .update(medicines)
-    .set({ expiryDate: null, updatedAt: new Date() })
-    .where(and(eq(medicines.id, medicineId), eq(medicines.userId, userId)))
-    .returning({ id: medicines.id })
+
+  const result = await db.transaction(async (tx) => {
+    const [medicine] = await tx
+      .select({
+        id: medicines.id,
+        expiryDate: medicines.expiryDate,
+        currentStock: medicines.currentStock,
+      })
+      .from(medicines)
+      .where(and(eq(medicines.id, medicineId), eq(medicines.userId, userId)))
+      .limit(1)
+
+    if (!medicine) return null
+
+    await tx
+      .update(medicines)
+      .set({ expiryDate: null, updatedAt: new Date() })
+      .where(and(eq(medicines.id, medicineId), eq(medicines.userId, userId)))
+
+    const [existing] = await tx
+      .select({ id: expiryAlerts.id })
+      .from(expiryAlerts)
+      .where(and(
+        eq(expiryAlerts.userId, userId),
+        eq(expiryAlerts.medicineId, medicineId),
+      ))
+      .limit(1)
+
+    const alertValues = {
+      userId,
+      medicineId,
+      expiryDate: medicine.expiryDate!,
+      quantity: medicine.currentStock,
+      status: 'resolved',
+      severity: 'low',
+    }
+
+    if (existing) {
+      await tx
+        .update(expiryAlerts)
+        .set({ ...alertValues, updatedAt: new Date() })
+        .where(eq(expiryAlerts.id, existing.id))
+    } else {
+      await tx.insert(expiryAlerts).values(alertValues)
+    }
+
+    return medicine
+  })
 
   revalidatePath('/expiry')
   revalidatePath('/')
-  return result[0] || null
+  return result ? { id: result.id } : null
+}
+
+export async function dismissExpiryAlert(medicineId: number) {
+  const userId = await requireUserId()
+
+  const result = await db.transaction(async (tx) => {
+    const [medicine] = await tx
+      .select({
+        id: medicines.id,
+        expiryDate: medicines.expiryDate,
+        currentStock: medicines.currentStock,
+      })
+      .from(medicines)
+      .where(and(eq(medicines.id, medicineId), eq(medicines.userId, userId)))
+      .limit(1)
+
+    if (!medicine?.expiryDate) return null
+
+    const [existing] = await tx
+      .select({ id: expiryAlerts.id })
+      .from(expiryAlerts)
+      .where(and(
+        eq(expiryAlerts.userId, userId),
+        eq(expiryAlerts.medicineId, medicineId),
+      ))
+      .limit(1)
+
+    const alertValues = {
+      userId,
+      medicineId,
+      expiryDate: medicine.expiryDate,
+      quantity: medicine.currentStock,
+      status: 'dismissed',
+      severity: 'low',
+    }
+
+    if (existing) {
+      await tx
+        .update(expiryAlerts)
+        .set({ ...alertValues, updatedAt: new Date() })
+        .where(eq(expiryAlerts.id, existing.id))
+    } else {
+      await tx.insert(expiryAlerts).values(alertValues)
+    }
+
+    return medicine
+  })
+
+  revalidatePath('/expiry')
+  revalidatePath('/')
+  return result ? { id: result.id } : null
 }
 
 export async function getInventoryLogs(medicineId?: number) {

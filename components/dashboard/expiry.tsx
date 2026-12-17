@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { getUserSettings } from '@/app/actions/auth'
-import { getExpiryAlerts, resolveExpiryAlert } from '@/app/actions/medicines'
+import { dismissExpiryAlert, getExpiryAlerts, resolveExpiryAlert } from '@/app/actions/medicines'
 
 interface ExpiryAlert {
   id: number
@@ -24,16 +24,21 @@ export function ExpiryPage() {
   const [alerts, setAlerts] = useState<ExpiryAlert[]>([])
   const [filterSeverity, setFilterSeverity] = useState<string>('all')
   const [loading, setLoading] = useState(true)
+  const [actionError, setActionError] = useState('')
 
   const loadAlerts = async () => {
     setLoading(true)
-    const settings = await getUserSettings()
-    const rows = await getExpiryAlerts(settings.expiryAlertDays ?? 30)
-    setAlerts(rows.map((row) => ({
-      ...row,
-      status: 'active',
-    })))
-    setLoading(false)
+    setActionError('')
+    try {
+      const settings = await getUserSettings()
+      const rows = await getExpiryAlerts(settings.expiryAlertDays ?? 30)
+      setAlerts(rows.map((row) => ({
+        ...row,
+        status: 'active',
+      })))
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
@@ -83,16 +88,23 @@ export function ExpiryPage() {
   }
 
   const handleMarkResolved = async (medicineId: number) => {
-    await resolveExpiryAlert(medicineId)
-    await loadAlerts()
+    setActionError('')
+    try {
+      await resolveExpiryAlert(medicineId)
+      await loadAlerts()
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Unable to resolve expiry alert')
+    }
   }
 
-  const handleDismiss = (id: number) => {
-    setAlerts((current) =>
-      current.map((alert) =>
-        alert.id === id ? { ...alert, status: 'dismissed' } : alert,
-      ),
-    )
+  const handleDismiss = async (medicineId: number) => {
+    setActionError('')
+    try {
+      await dismissExpiryAlert(medicineId)
+      await loadAlerts()
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Unable to dismiss expiry alert')
+    }
   }
 
   const filteredAlerts = alerts.filter((alert) => {
@@ -112,6 +124,12 @@ export function ExpiryPage() {
         <h1 className="text-3xl font-bold tracking-tight">Expiry Management</h1>
         <p className="text-muted-foreground">Monitor medicines approaching expiry dates</p>
       </div>
+
+      {actionError && (
+        <p className="text-sm text-red-600" role="alert">
+          {actionError}
+        </p>
+      )}
 
       {/* Alert Summary */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
